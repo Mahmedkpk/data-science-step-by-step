@@ -203,7 +203,7 @@ def check(rows):
     d["requested"] = pd.to_datetime(d.requested, errors="coerce")
     d["closed"] = pd.to_datetime(d.closed, errors="coerce")
     d["reason"] = ""
-    # your turn, in this order:
+    # write your rules here, in this order:
     # "no request date", "repeated id" (keep the first one), "closed before it opened"
     good = d[d.reason == ""].drop(columns="reason")
     bad = d[d.reason != ""]
@@ -213,10 +213,10 @@ good, bad = check(rows)
 print(bad)
 --- check
 good, bad = check(rows)
-ok(sorted(good.id) == ["a1", "a2", "a5"], "Three good rows get through")
-ok(dict(zip(bad.id, bad.reason)) == {"a2": "repeated id", "a3": "closed before it opened", "a4": "no request date"}, "Each bad row says why")
-ok("reason" not in good.columns, "Good rows have no reason column")
-ok(rows.requested.iloc[4] == "bad date", "The raw table wasn't touched")
+ok(sorted(good.id) == ["a1", "a2", "a5"], "The three correct rows are accepted")
+ok(dict(zip(bad.id, bad.reason)) == {"a2": "repeated id", "a3": "closed before it opened", "a4": "no request date"}, "Every incorrect row has a reason")
+ok("reason" not in good.columns, "The correct rows have no reason column")
+ok(rows.requested.iloc[4] == "bad date", "The original table has not changed")
 --- answer
 import pandas as pd
 rows = pd.DataFrame({

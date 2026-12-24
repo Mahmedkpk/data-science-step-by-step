@@ -38,7 +38,7 @@ Changing a lesson means editing text and running one check.
 ## Data
 
 - **Module**: id, title, branch, tag, and seven parts (guess, idea, watch, play, build, quiz, explain back).
-- **Project**: brief, data links, six steps with tasks, a marking table. The first character of its id is its place on the route: `1`, `1e` and `1h` are three versions of project 1.
+- **Project**: brief, data links, six steps with tasks, an assessment table. The first character of its id is its place on the route: `1`, `1e` and `1h` are three versions of project 1.
 - **Stream**: a name and one project for each of the places 1 to 5. Project 6 and the capstone are the same for everybody.
 - **Direction**: three lessons and a project.
 - **Progress**, in the browser under `dss-progress`: which parts are done, quiz answers with the date each one comes back (after 1, 7 and 30 days), code people wrote and the versions put aside when they looked at the answer, placement answers, project ticks, marks and links, and the stream that was picked. `dss-kept` holds the old progress after erasing or loading a backup, until it's brought back or deleted. `dss-theme` holds light or dark, if one was chosen.

@@ -68,9 +68,9 @@ machines = [
 ]
 
 def map_step(rows):
-    """Summarize one machine's rows: a dict from line to whatever must be sent."""
+    """Summarizes the rows of one machine. Returns a dict that contains, for each line, the values to send."""
     out = {}
-    return out                       # your turn
+    return out                       # write your code here
 
 def shuffle(summaries):
     piles = defaultdict(list)
@@ -80,8 +80,8 @@ def shuffle(summaries):
     return piles
 
 def reduce_step(values):
-    """Turn everything sent about one line into its average delay."""
-    return 0.0                       # your turn
+    """Combines the values from all machines for one line and returns the average delay."""
+    return 0.0                       # write your code here
 
 piles = shuffle([map_step(m) for m in machines])
 print({line: reduce_step(v) for line, v in piles.items()})
@@ -89,9 +89,9 @@ print({line: reduce_step(v) for line, v in piles.items()})
 piles = shuffle([map_step(m) for m in machines])
 res = {line: reduce_step(v) for line, v in piles.items()}
 ok(res == {"Red": 10.0, "Blue": 4.0, "MAX": 6.0}, "Red 10, Blue 4, MAX 6")
-ok(sum(len(v) for v in piles.values()) <= 6, "Each machine sends one small summary per line, not every row")
+ok(sum(len(v) for v in piles.values()) <= 6, "Each machine sends one small summary per line and not all of its rows")
 again = shuffle([map_step([r for m in machines for r in m])])
-ok({l: reduce_step(v) for l, v in again.items()} == res, "The answer doesn't depend on how rows were spread out")
+ok({l: reduce_step(v) for l, v in again.items()} == res, "The result does not depend on how the rows are divided between the machines")
 --- answer
 from collections import defaultdict
 machines = [
@@ -102,11 +102,11 @@ machines = [
 ]
 
 def map_step(rows):
-    """Summarize one machine's rows: a dict from line to whatever must be sent."""
+    """Summarizes the rows of one machine. Returns a dict that contains, for each line, the values to send."""
     out = {}
     for line, delay in rows:
         total, count = out.get(line, (0, 0))
-        out[line] = (total + delay, count + 1)      # a total and a count can be added up later
+        out[line] = (total + delay, count + 1)      # you can add up totals and counts later, but not averages
     return out
 
 def shuffle(summaries):
@@ -117,7 +117,7 @@ def shuffle(summaries):
     return piles
 
 def reduce_step(values):
-    """Turn everything sent about one line into its average delay."""
+    """Combines the values from all machines for one line and returns the average delay."""
     return sum(t for t, _ in values) / sum(c for _, c in values)
 
 piles = shuffle([map_step(m) for m in machines])
@@ -228,7 +228,7 @@ def load_day(db, day, rows):
             raise ValueError("a row has no service")
         db.execute("INSERT INTO requests VALUES (?, ?, ?)", (day, id_, service))
     db.commit()
-    # your turn: use "with db:" so everything inside happens completely or not at all,
+    # your code here: use "with db:" so that all changes are saved together or not at all,
     # and delete the day's old rows first
 
 monday = [("a", "Pothole"), ("b", "Tree")]
@@ -240,14 +240,14 @@ import sqlite3
 t = sqlite3.connect(":memory:"); t.execute("CREATE TABLE requests (day TEXT, id TEXT, service TEXT)")
 count = lambda day: t.execute("SELECT COUNT(*) FROM requests WHERE day = ?", (day,)).fetchone()[0]
 load_day(t, "d1", [("a", "x"), ("b", "y")]); load_day(t, "d2", [("c", "x")]); load_day(t, "d1", [("a", "x"), ("b", "y")])
-ok(count("d1") == 2 and count("d2") == 1, "Loading a day twice leaves it loaded once, and other days alone")
+ok(count("d1") == 2 and count("d2") == 1, "If you load a day twice, its rows appear only once and other days do not change")
 load_day(t, "d1", [("a", "x"), ("b", "y"), ("z", "late arrival")])
-ok(count("d1") == 3, "A corrected day replaces the old one")
+ok(count("d1") == 3, "Corrected data replaces the old data")
 try:
     load_day(t, "d1", [("a", "x"), ("bad", None)])
 except ValueError:
     pass
-ok(count("d1") == 3, "A crash halfway leaves the old rows in place")
+ok(count("d1") == 3, "If an error occurs, the old rows are still there")
 --- answer
 import sqlite3
 db = sqlite3.connect(":memory:")
@@ -255,7 +255,7 @@ db.execute("CREATE TABLE requests (day TEXT, id TEXT, service TEXT)")
 
 def load_day(db, day, rows):
     """rows is a list of (id, service)."""
-    with db:                                         # all of it, or none of it
+    with db:                                         # saves all changes or none of them
         db.execute("DELETE FROM requests WHERE day = ?", (day,))
         for id_, service in rows:
             if service is None:
@@ -394,14 +394,14 @@ def plain_count(rows):
     return totals, max(load.values())
 
 def salted_count(rows):
-    """First count (key, salt) pairs, then add up the salts. Return totals and the busiest machine's load."""
+    """First counts the pairs of key and salt, then adds them up. Returns the totals and the number of rows on the busiest machine."""
     load, partial = Counter(), Counter()
     for i, key in enumerate(rows):
-        salted = (key, 0)                     # your turn: use i to pick one of SALTS numbers
+        salted = (key, 0)                     # your code here: use i to pick one of SALTS numbers
         load[partition(salted)] += 1
         partial[salted] += 1
     totals = Counter()
-    # your turn: add up the partial counts for each real key
+    # your code here: add up the partial counts for each real key
     return totals, max(load.values())
 
 print("plain:  busiest machine handles", plain_count(rows)[1], "of", len(rows), "rows")
@@ -409,8 +409,8 @@ print("salted: busiest machine handles", salted_count(rows)[1])
 --- check
 t0, m0 = plain_count(rows)
 t1, m1 = salted_count(rows)
-ok(t1 == t0, "Every total is still exactly right")
-ok(m1 < m0 / 2, "The busiest machine has less than half the work")
+ok(t1 == t0, "All the totals are still correct")
+ok(m1 < m0 / 2, "The busiest machine has less than half as many rows as before")
 --- answer
 import zlib
 from collections import Counter
@@ -428,14 +428,14 @@ def plain_count(rows):
     return totals, max(load.values())
 
 def salted_count(rows):
-    """First count (key, salt) pairs, then add up the salts. Return totals and the busiest machine's load."""
+    """First counts the pairs of key and salt, then adds them up. Returns the totals and the number of rows on the busiest machine."""
     load, partial = Counter(), Counter()
     for i, key in enumerate(rows):
         salted = (key, i % SALTS)
         load[partition(salted)] += 1
         partial[salted] += 1
     totals = Counter()
-    for (key, _), n in partial.items():       # a second, tiny round
+    for (key, _), n in partial.items():       # a second step with very few rows
         totals[key] += n
     return totals, max(load.values())
 
@@ -553,8 +553,8 @@ events = [(1, 1), (3, 3), (4, 6), (6, 7), (2, 8), (9, 9), (8, 12), (11, 13), (4,
 def window_counts(events, size=5, wait=2):
     counts, dropped = Counter(), 0
     for happened, arrived in events:
-        start = 0                        # your turn: start of the window this event belongs to
-        closed = False                   # your turn: has that window already closed?
+        start = 0                        # your code here: the start of the window for this event
+        closed = False                   # your code here: is this window already closed?
         if closed:
             dropped += 1
         else:
@@ -565,10 +565,10 @@ for wait in (0, 2, 10):
     print("wait", wait, window_counts(events, wait=wait))
 --- check
 c, d = window_counts(events, wait=2)
-ok(c == {0: 3, 5: 3, 10: 2}, "With a 2 minute wait: 3, 3 and 2 events")
-ok(d == 3, "Three stragglers came after their window closed")
-ok(window_counts(events, wait=0)[1] == 6, "With no wait, six are lost")
-ok(window_counts(events, wait=10)[1] == 0, "With a 10 minute wait, none")
+ok(c == {0: 3, 5: 3, 10: 2}, "With a waiting time of 2 minutes, the windows have 3, 3 and 2 events")
+ok(d == 3, "Three events arrive after their window has closed")
+ok(window_counts(events, wait=0)[1] == 6, "Without a waiting time, six events are lost")
+ok(window_counts(events, wait=10)[1] == 0, "With a waiting time of 10 minutes, no event is lost")
 --- answer
 from collections import Counter
 events = [(1, 1), (3, 3), (4, 6), (6, 7), (2, 8), (9, 9), (8, 12), (11, 13), (4, 14), (13, 16), (12, 21)]
@@ -598,9 +598,9 @@ def naive(a, b):
     return np.hypot(a[0] - b[0], a[1] - b[1])
 
 def metres(a, b):
-    """Great-circle distance between two (lat, lon) points in degrees."""
+    """Returns the distance between two points on the earth. The points are (latitude, longitude) in degrees."""
     lat1, lon1, lat2, lon2 = np.radians([a[0], a[1], b[0], b[1]])
-    h = 0.0        # your turn: sin²(Δlat/2) + cos(lat1)·cos(lat2)·sin²(Δlon/2)
+    h = 0.0        # your code here: sin²(Δlat/2) + cos(lat1)·cos(lat2)·sin²(Δlon/2)
     return 2 * 6371000 * np.arcsin(np.sqrt(h))
 
 def nearest(point, stops, distance):
@@ -610,8 +610,8 @@ print("naive says", nearest(rider, stops, naive))
 print("metres says", nearest(rider, stops, metres), {n: round(float(metres(rider, p))) for n, p in stops.items()})
 --- check
 ok(abs(metres((51, -114), (52, -114)) - 111195) < 50, "One degree of latitude is 111 km")
-ok(abs(metres((51, -114), (51, -113)) - 69980) < 60, "One degree of longitude here is 70 km")
-ok(nearest(rider, stops, naive) == "North stop" and nearest(rider, stops, metres) == "East stop", "The nearest stop is the east one, 560 metres away")
+ok(abs(metres((51, -114), (51, -113)) - 69980) < 60, "In Calgary, one degree of longitude is 70 km")
+ok(nearest(rider, stops, naive) == "North stop" and nearest(rider, stops, metres) == "East stop", "The nearest stop is the one in the east, at a distance of 560 metres")
 --- answer
 import numpy as np
 stops = {"North stop": (51.0560, -114.0700), "East stop": (51.0500, -114.0620)}
@@ -621,7 +621,7 @@ def naive(a, b):
     return np.hypot(a[0] - b[0], a[1] - b[1])
 
 def metres(a, b):
-    """Great-circle distance between two (lat, lon) points in degrees."""
+    """Returns the distance between two points on the earth. The points are (latitude, longitude) in degrees."""
     lat1, lon1, lat2, lon2 = np.radians([a[0], a[1], b[0], b[1]])
     h = np.sin((lat2 - lat1) / 2) ** 2 + np.cos(lat1) * np.cos(lat2) * np.sin((lon2 - lon1) / 2) ** 2
     return 2 * 6371000 * np.arcsin(np.sqrt(h))
@@ -744,22 +744,22 @@ A data warehouse charges for each terabyte that is read. Calculate the monthly c
 --- start
 def monthly_cost(table_tb, columns_used, columns_total, days_asked, days_stored,
                  runs_per_day, price_per_tb=6.25, free_tb=1.0):
-    """Columns are assumed equal in size and the table is partitioned by day. The first free_tb each month is free."""
-    read = table_tb                         # your turn: what one run really reads, in TB
+    """All columns have the same size, and the table is partitioned by day. The first free_tb per month cost nothing."""
+    read = table_tb                         # your code here: how much data one run reads, in TB
     month = read * runs_per_day * 30
-    return 0.0                              # your turn: the cost after the free part, never below 0
+    return 0.0                              # your code here: the cost without the free part, but not below 0
 
 lazy = monthly_cost(2, 40, 40, 730, 730, 24)
 careful = monthly_cost(2, 4, 40, 7, 730, 24)
 print(f"SELECT * every hour: {lazy:,.0f} dollars. Four columns, last week only: {careful:,.2f} dollars.")
 --- check
-ok(abs(monthly_cost(2, 40, 40, 730, 730, 24) - (1440 - 1) * 6.25) < 1e-6, "Reading everything hourly costs about 9,000 dollars a month")
-ok(abs(monthly_cost(2, 4, 40, 7, 730, 24) - max(0, 2 * 0.1 * 7 / 730 * 720 - 1) * 6.25) < 1e-9, "The careful version costs a few dollars")
-ok(monthly_cost(0.001, 1, 10, 1, 30, 1) == 0, "Small use stays inside the free part")
+ok(abs(monthly_cost(2, 40, 40, 730, 730, 24) - (1440 - 1) * 6.25) < 1e-6, "The first query costs about 9,000 dollars per month")
+ok(abs(monthly_cost(2, 4, 40, 7, 730, 24) - max(0, 2 * 0.1 * 7 / 730 * 720 - 1) * 6.25) < 1e-9, "The improved query costs a few dollars per month")
+ok(monthly_cost(0.001, 1, 10, 1, 30, 1) == 0, "If you read very little data, the cost is 0")
 --- answer
 def monthly_cost(table_tb, columns_used, columns_total, days_asked, days_stored,
                  runs_per_day, price_per_tb=6.25, free_tb=1.0):
-    """Columns are assumed equal in size and the table is partitioned by day. The first free_tb each month is free."""
+    """All columns have the same size, and the table is partitioned by day. The first free_tb per month cost nothing."""
     read = table_tb * columns_used / columns_total * days_asked / days_stored
     month = read * runs_per_day * 30
     return max(0.0, month - free_tb) * price_per_tb

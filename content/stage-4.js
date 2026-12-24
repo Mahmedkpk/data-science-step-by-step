@@ -89,8 +89,8 @@ for step in range(2000):
     guess = w * snow + b
     miss = guess - late
     losses.append(np.mean(miss ** 2))
-    slope_w = 0      # your turn
-    slope_b = 0      # your turn
+    slope_w = 0      # write your code here
+    slope_b = 0      # write your code here
     w = w - rate * slope_w
     b = b - rate * slope_b
 
@@ -98,9 +98,9 @@ print(f"late = {w:.2f} * snow + {b:.2f}, loss {losses[-1]:.3f}")
 --- check
 import numpy as np
 bw, bb = np.polyfit(snow, late, 1)
-ok(losses[-1] < losses[0] / 10, "The loss fell by more than ten times")
-ok(abs(w - bw) < 0.02 and abs(b - bb) < 0.1, "Your line matches the exact least-squares answer")
-ok(all(q <= p + 1e-9 for p, q in zip(losses, losses[1:])), "The loss never went up")
+ok(losses[-1] < losses[0] / 10, "The loss is less than a tenth of the first value")
+ok(abs(w - bw) < 0.02 and abs(b - bb) < 0.1, "Your line matches the exact solution")
+ok(all(q <= p + 1e-9 for p, q in zip(losses, losses[1:])), "The loss never increased")
 --- answer
 import numpy as np
 
@@ -113,8 +113,8 @@ for step in range(2000):
     guess = w * snow + b
     miss = guess - late
     losses.append(np.mean(miss ** 2))
-    slope_w = 2 * np.mean(miss * snow)   # each miss, weighted by its x
-    slope_b = 2 * np.mean(miss)          # the average miss
+    slope_w = 2 * np.mean(miss * snow)   # each error, multiplied by its x
+    slope_b = 2 * np.mean(miss)          # the average error
     w = w - rate * slope_w
     b = b - rate * slope_b
 
@@ -139,7 +139,7 @@ def score(Xtr, ytr, Xte, yte):
     return np.mean(guess == yte)
 
 def leaky():
-    cols = best_columns(X, y)                    # looked at every row
+    cols = best_columns(X, y)                    # this uses all rows, including the test rows
     return np.mean([score(X[folds != f][:, cols], y[folds != f],
                           X[folds == f][:, cols], y[folds == f]) for f in range(5)])
 
@@ -147,15 +147,15 @@ def honest():
     out = []
     for f in range(5):
         tr, te = folds != f, folds == f
-        cols = best_columns(X, y)                # your turn: training rows only
+        cols = best_columns(X, y)                # your code here: training rows only
         out.append(score(X[tr][:, cols], y[tr], X[te][:, cols], y[te]))
     return np.mean(out)
 
-print("picked before the split:", leaky())
-print("picked inside each fold:", honest())
+print("columns selected before the split:", leaky())
+print("columns selected in each fold:", honest())
 --- check
-ok(leaky() > 0.8, "The leaky version claims to predict coin flips")
-ok(abs(honest() - 0.5) < 0.16, "The honest version is back near 50%")
+ok(leaky() > 0.8, "The version with the data leak seems to predict random numbers")
+ok(abs(honest() - 0.5) < 0.16, "The corrected version is close to 50%")
 --- answer
 import numpy as np
 rng = np.random.default_rng(0)
@@ -173,7 +173,7 @@ def score(Xtr, ytr, Xte, yte):
     return np.mean(guess == yte)
 
 def leaky():
-    cols = best_columns(X, y)                    # looked at every row
+    cols = best_columns(X, y)                    # this uses all rows, including the test rows
     return np.mean([score(X[folds != f][:, cols], y[folds != f],
                           X[folds == f][:, cols], y[folds == f]) for f in range(5)])
 
@@ -181,12 +181,12 @@ def honest():
     out = []
     for f in range(5):
         tr, te = folds != f, folds == f
-        cols = best_columns(X[tr], y[tr])        # the test fold stays unseen
+        cols = best_columns(X[tr], y[tr])        # the test fold is not used
         out.append(score(X[tr][:, cols], y[tr], X[te][:, cols], y[te]))
     return np.mean(out)
 
-print("picked before the split:", leaky())
-print("picked inside each fold:", honest())
+print("columns selected before the split:", leaky())
+print("columns selected in each fold:", honest())
 @quiz
 ? Training accuracy is 98% and validation accuracy is 71%. What's going on? !
 - Underfitting
@@ -310,18 +310,18 @@ ytr = Xtr @ true + rng.normal(size=30) * 2
 yte = Xte @ true + rng.normal(size=1000) * 2
 
 def ridge(X, y, lam):
-    # your turn: solve (X'X + lam * I) w = X'y  with np.linalg.solve
+    # your code here: solve (X'X + lam * I) w = X'y  with np.linalg.solve
     return np.zeros(X.shape[1])
 
 for lam in [0, 1, 5, 20, 100, 1000]:
     w = ridge(Xtr, ytr, lam)
-    print(f"lambda {lam:>4}: new-row error {np.mean((yte - Xte @ w) ** 2):6.2f}, size of weights {np.abs(w).sum():5.2f}")
+    print(f"lambda {lam:>4}: error on new rows {np.mean((yte - Xte @ w) ** 2):6.2f}, size of weights {np.abs(w).sum():5.2f}")
 --- check
 import numpy as np
 e = {l: np.mean((yte - Xte @ ridge(Xtr, ytr, l)) ** 2) for l in [0, 5, 1000]}
 ok(np.allclose(ridge(Xtr, ytr, 0), np.linalg.lstsq(Xtr, ytr, rcond=None)[0]), "With lambda 0 it is plain least squares")
-ok(np.abs(ridge(Xtr, ytr, 1000)).sum() < np.abs(ridge(Xtr, ytr, 1)).sum() / 5, "A big lambda shrinks the weights hard")
-ok(e[5] < e[0] and e[5] < e[1000], "Something in the middle beats both ends")
+ok(np.abs(ridge(Xtr, ytr, 1000)).sum() < np.abs(ridge(Xtr, ytr, 1)).sum() / 5, "A large lambda makes the weights much smaller")
+ok(e[5] < e[0] and e[5] < e[1000], "A value in the middle gives the smallest error")
 --- answer
 import numpy as np
 rng = np.random.default_rng(3)
@@ -335,7 +335,7 @@ def ridge(X, y, lam):
 
 for lam in [0, 1, 5, 20, 100, 1000]:
     w = ridge(Xtr, ytr, lam)
-    print(f"lambda {lam:>4}: new-row error {np.mean((yte - Xte @ w) ** 2):6.2f}, size of weights {np.abs(w).sum():5.2f}")
+    print(f"lambda {lam:>4}: error on new rows {np.mean((yte - Xte @ w) ** 2):6.2f}, size of weights {np.abs(w).sum():5.2f}")
 @code numpy
 ### Write kNN and scale the columns
 Predict whether a home is sold above the asking price, based on its floor area in square feet and its number of bedrooms. Write \`knn\`. Then write \`scale\`, which brings both columns to the same scale with the training rows only, and compare the results.
@@ -353,13 +353,13 @@ def knn(Xtr, ytr, Xte, k=15):
     out = []
     for row in Xte:
         dist = ((Xtr - row) ** 2).sum(axis=1)
-        nearest = []             # your turn: positions of the k smallest distances
+        nearest = []             # your code here: positions of the k smallest distances
         votes = ytr[nearest]
-        out.append(0)            # your turn: 1 if more than half the votes are 1
+        out.append(0)            # your code here: 1 if more than half the votes are 1
     return np.array(out)
 
 def scale(Xtr, Xte):
-    return Xtr, Xte              # your turn: subtract the mean, divide by the spread
+    return Xtr, Xte              # your code here: subtract the mean and divide by the standard deviation
 
 raw = np.mean(knn(Xtr, ytr, Xte) == yte)
 A, B = scale(Xtr, Xte)
@@ -368,9 +368,9 @@ print(f"raw columns {raw:.0%}, scaled columns {scaled:.0%}")
 --- check
 import numpy as np
 A, B = scale(Xtr, Xte)
-ok(np.allclose(A.mean(0), 0, atol=1e-8) and np.allclose(A.std(0), 1, atol=0.01), "Training columns have mean 0 and spread 1")
-ok(np.allclose(B * Xtr.std(0) + Xtr.mean(0), Xte, rtol=0.01), "The test rows were scaled with the training numbers")
-ok(scaled > 0.75 and scaled > raw + 0.1, "Scaling lifted the score by more than 10 points")
+ok(np.allclose(A.mean(0), 0, atol=1e-8) and np.allclose(A.std(0), 1, atol=0.01), "The training columns have a mean of 0 and a standard deviation of 1")
+ok(np.allclose(B * Xtr.std(0) + Xtr.mean(0), Xte, rtol=0.01), "The test rows are scaled with the mean and standard deviation of the training data")
+ok(scaled > 0.75 and scaled > raw + 0.1, "Scaling improves the accuracy by more than 10 percentage points")
 --- answer
 import numpy as np
 rng = np.random.default_rng(1)
@@ -531,12 +531,12 @@ def gini(y):
     return 2 * p * (1 - p)
 
 def best_split(x, y):
-    """Return (cut, score): rows with x <= cut go left. Lower score is better."""
+    """Returns (cut, score). Rows with x <= cut go to the left. A lower score is better."""
     best = (None, 1.0)
     values = np.unique(x)
     for cut in (values[:-1] + values[1:]) / 2:
         left, right = y[x <= cut], y[x > cut]
-        score = 1.0      # your turn: average of the two ginis, weighted by pile size
+        score = 1.0      # your code here: average of the two gini values, weighted by the size of the groups
         if score < best[1]:
             best = (float(cut), float(score))
     return best
@@ -547,11 +547,11 @@ print(best_split(hour, late))
 --- check
 import numpy as np
 c, s = best_split(np.array([1, 2, 3, 4]), np.array([0, 0, 1, 1]))
-ok(c == 2.5 and s == 0, "Finds a perfect cut when there is one")
-ok(best_split(hour, late)[0] == 6.5, "For the buses, the best first question is: after 6:30?")
+ok(c == 2.5 and s == 0, "It finds a perfect cut if there is one")
+ok(best_split(hour, late)[0] == 6.5, "For the buses, the best first cut is at 6:30")
 ok(abs(best_split(hour, late)[1] - 0.375) < 1e-9, "The score is a weighted average, not a plain one")
 c, s = best_split(np.arange(6), np.array([1, 0, 0, 0, 0, 0]))
-ok(c == 0.5 and s == 0, "Works when the piles are very different sizes")
+ok(c == 0.5 and s == 0, "It also works if the groups have very different sizes")
 --- answer
 import numpy as np
 
@@ -562,7 +562,7 @@ def gini(y):
     return 2 * p * (1 - p)
 
 def best_split(x, y):
-    """Return (cut, score): rows with x <= cut go left. Lower score is better."""
+    """Returns (cut, score). Rows with x <= cut go to the left. A lower score is better."""
     best = (None, 1.0)
     values = np.unique(x)
     for cut in (values[:-1] + values[1:]) / 2:
@@ -597,22 +597,22 @@ def stump(x, r):
 def boost(x, y, xn, trees=200, rate=0.1):
     guess, guess_new = np.full(len(x), y.mean()), np.full(len(xn), y.mean())
     for _ in range(trees):
-        left_over = y * 0                        # your turn
+        left_over = y * 0                        # write your code here
         s = stump(x, left_over)
-        guess = guess + 0                        # your turn
-        guess_new = guess_new + 0                # your turn
+        guess = guess + 0                        # write your code here
+        guess_new = guess_new + 0                # write your code here
     return guess, guess_new
 
 for trees in [1, 10, 50, 200, 1000]:
     g, gn = boost(x, y, xn, trees)
-    print(f"{trees:>4} trees: seen {np.mean((y - g) ** 2):.3f}, new {np.mean((yn - gn) ** 2):.3f}")
+    print(f"{trees:>4} trees: training error {np.mean((y - g) ** 2):.3f}, error on new data {np.mean((yn - gn) ** 2):.3f}")
 --- check
 import numpy as np
 g, gn = boost(x, y, xn, 200)
 g1, gn1 = boost(x, y, xn, 1)
-ok(np.mean((yn - gn) ** 2) < 0.12, "200 stumps follow the wave on new points")
-ok(np.mean((yn - gn1) ** 2) > 0.3, "One stump cannot")
-ok(np.mean((y - boost(x, y, xn, 1000)[0]) ** 2) < np.mean((y - g) ** 2), "More trees always fit the seen points better")
+ok(np.mean((yn - gn) ** 2) < 0.12, "200 small trees predict the new points well")
+ok(np.mean((yn - gn1) ** 2) > 0.3, "One small tree cannot do this")
+ok(np.mean((y - boost(x, y, xn, 1000)[0]) ** 2) < np.mean((y - g) ** 2), "More trees always reduce the training error")
 --- answer
 import numpy as np
 rng = np.random.default_rng(0)
@@ -632,7 +632,7 @@ def stump(x, r):
 def boost(x, y, xn, trees=200, rate=0.1):
     guess, guess_new = np.full(len(x), y.mean()), np.full(len(xn), y.mean())
     for _ in range(trees):
-        left_over = y - guess                    # what we still get wrong
+        left_over = y - guess                    # the remaining error
         s = stump(x, left_over)
         guess = guess + rate * s(x)
         guess_new = guess_new + rate * s(xn)
@@ -640,7 +640,7 @@ def boost(x, y, xn, trees=200, rate=0.1):
 
 for trees in [1, 10, 50, 200, 1000]:
     g, gn = boost(x, y, xn, trees)
-    print(f"{trees:>4} trees: seen {np.mean((y - g) ** 2):.3f}, new {np.mean((yn - gn) ** 2):.3f}")
+    print(f"{trees:>4} trees: training error {np.mean((y - g) ** 2):.3f}, error on new data {np.mean((yn - gn) ** 2):.3f}")
 @lab 4-3-late-requests.ipynb | Predict which requests will be late | 90
 You use the same service requests as in lesson 4.2. You train a single tree and watch it overfit, then a random forest and a boosted model with early stopping. Finally you test on a later month whether they are really better than the baseline.
 @quiz
@@ -778,14 +778,14 @@ def counts(truth, score, cut):
     return caught, missed, alarm
 
 def precision(truth, score, cut):
-    return 0.0          # your turn
+    return 0.0          # write your code here
 
 def recall(truth, score, cut):
-    return 0.0          # your turn
+    return 0.0          # write your code here
 
 def cheapest(truth, score, miss_cost=8, alarm_cost=1):
     cuts = np.round(np.arange(0.01, 1, 0.01), 2)
-    cost = [0 for c in cuts]          # your turn: total cost at each cut-off
+    cost = [0 for c in cuts]          # your code here: total cost at each cut-off
     return float(cuts[int(np.argmin(cost))])
 
 best = cheapest(truth, score)
@@ -794,10 +794,10 @@ for c in [0.5, best]:
 --- check
 import numpy as np
 t, s = np.array([1, 1, 1, 0, 0, 0]), np.array([.9, .6, .2, .7, .1, .1])
-ok(abs(precision(t, s, .5) - 2/3) < 1e-9, "Precision is caught over everything flagged")
-ok(abs(recall(t, s, .5) - 2/3) < 1e-9, "Recall is caught over everything truly positive")
-ok(cheapest(truth, score) < 0.5, "When misses are expensive, the cheapest cut-off is below 0.5")
-ok(cheapest(truth, score, 1, 8) > cheapest(truth, score, 8, 1), "Swap the costs and it moves the other way")
+ok(abs(precision(t, s, .5) - 2/3) < 1e-9, "Precision is the share of flagged cases that are really positive")
+ok(abs(recall(t, s, .5) - 2/3) < 1e-9, "Recall is the share of positive cases that were flagged")
+ok(cheapest(truth, score) < 0.5, "If missed cases are expensive, the best cut-off is below 0.5")
+ok(cheapest(truth, score, 1, 8) > cheapest(truth, score, 8, 1), "If false alarms are more expensive, the best cut-off is higher")
 --- answer
 import numpy as np
 rng = np.random.default_rng(5)
@@ -842,27 +842,27 @@ model_a = p
 model_b = p ** 0.4            # same order, different numbers
 
 def calibration(truth, score, bins=10):
-    """Return a list of (average score, share truly positive) for each non-empty bin."""
+    """Returns a list of (average prediction, share of positive cases) for each bin that is not empty."""
     rows = []
     edges = np.linspace(0, 1, bins + 1)
     for lo, hi in zip(edges[:-1], edges[1:]):
         inside = (score >= lo) & (score < hi)
         if inside.sum() > 0:
-            rows.append((0.0, 0.0))        # your turn
+            rows.append((0.0, 0.0))        # write your code here
     return rows
 
 def brier(truth, score):
-    return 1.0                             # your turn: average squared miss
+    return 1.0                             # your code here: average squared error
 
 for name, m in [("A", model_a), ("B", model_b)]:
     print(name, "Brier", round(brier(truth, m), 3), [(round(a, 2), round(b, 2)) for a, b in calibration(truth, m)])
 --- check
 import numpy as np
 gap = lambda m: max(abs(a - b) for a, b in calibration(truth, m)[:6])
-ok(gap(model_a) < 0.05, "Model A's scores match reality in every bin")
-ok(gap(model_b) > 0.15, "Model B's do not")
-ok(abs(brier(np.array([1, 0]), np.array([.8, .4])) - 0.1) < 1e-9, "The Brier score is the mean squared miss")
-ok(brier(truth, model_a) < brier(truth, model_b), "And it prefers model A")
+ok(gap(model_a) < 0.05, "The predictions of model A match the real shares in every bin")
+ok(gap(model_b) > 0.15, "The predictions of model B do not")
+ok(abs(brier(np.array([1, 0]), np.array([.8, .4])) - 0.1) < 1e-9, "The Brier score is the mean squared error")
+ok(brier(truth, model_a) < brier(truth, model_b), "Model A has the better Brier score")
 --- answer
 import numpy as np
 rng = np.random.default_rng(2)
@@ -872,7 +872,7 @@ model_a = p
 model_b = p ** 0.4            # same order, different numbers
 
 def calibration(truth, score, bins=10):
-    """Return a list of (average score, share truly positive) for each non-empty bin."""
+    """Returns a list of (average prediction, share of positive cases) for each bin that is not empty."""
     rows = []
     edges = np.linspace(0, 1, bins + 1)
     for lo, hi in zip(edges[:-1], edges[1:]):
@@ -1019,12 +1019,12 @@ middles = np.array([[0, 0], [5, 5], [0, 6]])
 X = np.vstack([m + rng.normal(size=(80, 2)) for m in middles])
 
 def assign(X, centres):
-    """For each row, the position of its nearest centre."""
-    return np.zeros(len(X), dtype=int)          # your turn
+    """Returns the position of the nearest centre for each row."""
+    return np.zeros(len(X), dtype=int)          # write your code here
 
 def move(X, group, centres):
-    """Each centre moves to the average of its rows."""
-    return centres.copy()                       # your turn
+    """Moves each centre to the average of its rows."""
+    return centres.copy()                       # write your code here
 
 def kmeans(X, k, starts=10):
     best = (np.inf, None, None)
@@ -1046,11 +1046,11 @@ for k in range(1, 7):
 --- check
 import numpy as np
 c = np.array([[0., 0.], [10., 10.]])
-ok(list(assign(np.array([[1., 1.], [9., 9.], [0., 2.]]), c)) == [0, 1, 0], "Rows go to the nearest centre")
-ok(np.allclose(move(np.array([[0., 0.], [2., 2.], [8., 8.]]), np.array([0, 0, 1]), c), [[1, 1], [8, 8]]), "Centres move to the middle of their rows")
+ok(list(assign(np.array([[1., 1.], [9., 9.], [0., 2.]]), c)) == [0, 1, 0], "Every row belongs to the nearest centre")
+ok(np.allclose(move(np.array([[0., 0.], [2., 2.], [8., 8.]]), np.array([0, 0, 1]), c), [[1, 1], [8, 8]]), "Every centre is the average of its rows")
 s, cen, g = kmeans(X, 3)
-ok(all(np.min(((cen - m) ** 2).sum(1)) < 0.3 for m in middles), "It finds the three middles")
-ok(kmeans(X, 2)[0] > 1.8 * s and kmeans(X, 4)[0] > 0.7 * s, "The spread drops sharply up to 3, then flattens")
+ok(all(np.min(((cen - m) ** 2).sum(1)) < 0.3 for m in middles), "It finds the three centres")
+ok(kmeans(X, 2)[0] > 1.8 * s and kmeans(X, 4)[0] > 0.7 * s, "The spread decreases strongly up to 3 clusters, and only a little after that")
 --- answer
 import numpy as np
 rng = np.random.default_rng(4)
@@ -1058,12 +1058,12 @@ middles = np.array([[0, 0], [5, 5], [0, 6]])
 X = np.vstack([m + rng.normal(size=(80, 2)) for m in middles])
 
 def assign(X, centres):
-    """For each row, the position of its nearest centre."""
+    """Returns the position of the nearest centre for each row."""
     dist = ((X[:, None, :] - centres[None, :, :]) ** 2).sum(axis=2)
     return dist.argmin(axis=1)
 
 def move(X, group, centres):
-    """Each centre moves to the average of its rows."""
+    """Moves each centre to the average of its rows."""
     return np.array([X[group == j].mean(axis=0) if np.any(group == j) else centres[j]
                      for j in range(len(centres))])
 
@@ -1094,7 +1094,7 @@ hidden = rng.normal(size=(300, 2)) * [3, 1.5]
 X = hidden @ rng.normal(size=(2, 10)) + rng.normal(size=(300, 10)) * 0.4
 
 def pca(X, keep=2):
-    # your turn: centre each column, then U, S, Vt = np.linalg.svd(centred, full_matrices=False)
+    # your code here: centre each column, then U, S, Vt = np.linalg.svd(centred, full_matrices=False)
     scores = X[:, :keep]          # the data on the new axes: centred @ Vt[:keep].T
     share = np.ones(X.shape[1]) / X.shape[1]
     return scores, share
@@ -1104,10 +1104,10 @@ print("share explained:", np.round(share[:4], 3))
 --- check
 import numpy as np
 s, sh = pca(X)
-ok(abs(sh.sum() - 1) < 1e-9 and all(np.diff(sh) <= 1e-12), "Shares add to 1 and go from large to small")
-ok(sh[:2].sum() > 0.93, "Two axes hold nearly all of it, as they should")
-ok(np.allclose(s.mean(0), 0, atol=1e-8), "The new columns are centred")
-ok(abs(np.corrcoef(s.T)[0, 1]) < 1e-8, "And uncorrelated with each other")
+ok(abs(sh.sum() - 1) < 1e-9 and all(np.diff(sh) <= 1e-12), "The shares add up to 1 and are in descending order")
+ok(sh[:2].sum() > 0.93, "The first two axes explain almost all of the variation")
+ok(np.allclose(s.mean(0), 0, atol=1e-8), "The new columns have an average of 0")
+ok(abs(np.corrcoef(s.T)[0, 1]) < 1e-8, "The new columns are not correlated")
 --- answer
 import numpy as np
 rng = np.random.default_rng(8)
@@ -1244,7 +1244,7 @@ import numpy as np
 rng = np.random.default_rng(0)
 n = 4000
 X = rng.normal(size=(n, 4))
-X[:, 2] = X[:, 0] + rng.normal(0, 0.05, n)       # a twin of column 0
+X[:, 2] = X[:, 0] + rng.normal(0, 0.05, n)       # almost the same as column 0
 y = 3 * X[:, 0] + 1 * X[:, 1] + rng.normal(0, 0.5, n)      # column 3 is noise
 tr, te = slice(0, 2000), slice(2000, None)
 w = np.linalg.solve(X[tr].T @ X[tr] + 5 * np.eye(4), X[tr].T @ y[tr])
@@ -1258,7 +1258,7 @@ def importance(X, y, column, repeats=10):
     rise = []
     for _ in range(repeats):
         Z = X.copy()
-        # your turn: shuffle one column of Z, then add (new error - base) to rise
+        # your code here: shuffle one column of Z, then add (new error - base) to rise
         rise.append(0.0)
     return np.mean(rise)
 
@@ -1268,16 +1268,16 @@ for c in range(4):
 --- check
 import numpy as np
 imp = [importance(X[te], y[te], c) for c in range(4)]
-ok(abs(imp[3]) < 0.02, "The noise column does nothing")
-ok(1.5 < imp[1] < 2.6, "Column 1 matters by about twice its squared weight")
-ok(imp[0] + imp[2] < 0.7 * 2 * 9, "The twins share the credit, so each looks weaker than the real effect")
-ok(abs(error(X[te], y[te]) - 0.25) < 0.1, "You shuffled a copy, so the original data is intact")
+ok(abs(imp[3]) < 0.02, "The column with noise has no importance")
+ok(1.5 < imp[1] < 2.6, "The importance of column 1 is about twice its squared weight")
+ok(imp[0] + imp[2] < 0.7 * 2 * 9, "The two similar columns share the importance, so each value is lower than the real effect")
+ok(abs(error(X[te], y[te]) - 0.25) < 0.1, "The original data has not changed")
 --- answer
 import numpy as np
 rng = np.random.default_rng(0)
 n = 4000
 X = rng.normal(size=(n, 4))
-X[:, 2] = X[:, 0] + rng.normal(0, 0.05, n)       # a twin of column 0
+X[:, 2] = X[:, 0] + rng.normal(0, 0.05, n)       # almost the same as column 0
 y = 3 * X[:, 0] + 1 * X[:, 1] + rng.normal(0, 0.5, n)      # column 3 is noise
 tr, te = slice(0, 2000), slice(2000, None)
 w = np.linalg.solve(X[tr].T @ X[tr] + 5 * np.eye(4), X[tr].T @ y[tr])
@@ -1312,13 +1312,13 @@ likes = np.array([[1, 1, 0, 0, 0, 0],
                   [1, 0, 0, 0, 1, 1]], dtype=float)
 
 def film_similarity(likes):
-    """Cosine similarity between every pair of columns."""
-    return np.eye(likes.shape[1])          # your turn
+    """Returns the cosine similarity between every pair of columns."""
+    return np.eye(likes.shape[1])          # write your code here
 
 def recommend(person, likes, top=2):
     sim = film_similarity(likes)
-    score = sim @ likes[person]            # add up similarity to what they liked
-    # your turn: never recommend something they've already liked
+    score = sim @ likes[person]            # add up the similarity to the films that the person liked
+    # your code here: do not recommend a film that the person already liked
     order = np.argsort(-score, kind="stable")
     return [films[i] for i in order[:top]]
 
@@ -1327,10 +1327,10 @@ for p in range(3):
 --- check
 import numpy as np
 s = film_similarity(likes)
-ok(np.allclose(np.diag(s), 1) and np.allclose(s, s.T), "Every film is identical to itself, and similarity goes both ways")
-ok(abs(s[0, 1] - 2 / 3) < 1e-9, "Heist and Chase share two of three fans: similarity 0.67")
-ok(recommend(0, likes)[0] == "Spy", "Someone who liked Heist and Chase gets Spy")
-ok(all(f not in recommend(1, likes) for f in ["Heist", "Chase", "Spy"]), "Nobody is recommended what they already liked")
+ok(np.allclose(np.diag(s), 1) and np.allclose(s, s.T), "Every film has a similarity of 1 with itself, and the matrix is symmetric")
+ok(abs(s[0, 1] - 2 / 3) < 1e-9, "Two of the three fans of Heist and Chase like both films, so the similarity is 0.67")
+ok(recommend(0, likes)[0] == "Spy", "A person who liked Heist and Chase gets the recommendation Spy")
+ok(all(f not in recommend(1, likes) for f in ["Heist", "Chase", "Spy"]), "No recommendation is a film that the person already liked")
 --- answer
 import numpy as np
 films = ["Heist", "Chase", "Spy", "Romance", "Wedding", "Paris"]
@@ -1342,13 +1342,13 @@ likes = np.array([[1, 1, 0, 0, 0, 0],
                   [1, 0, 0, 0, 1, 1]], dtype=float)
 
 def film_similarity(likes):
-    """Cosine similarity between every pair of columns."""
+    """Returns the cosine similarity between every pair of columns."""
     length = np.sqrt((likes ** 2).sum(axis=0))
     return (likes.T @ likes) / np.outer(length, length)
 
 def recommend(person, likes, top=2):
     sim = film_similarity(likes)
-    score = sim @ likes[person]            # add up similarity to what they liked
+    score = sim @ likes[person]            # add up the similarity to the films that the person liked
     score[likes[person] > 0] = -1          # already seen
     order = np.argsort(-score, kind="stable")
     return [films[i] for i in order[:top]]

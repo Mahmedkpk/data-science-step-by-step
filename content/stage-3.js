@@ -68,23 +68,23 @@ yes = np.concatenate([np.repeat([1, 0], [105, 45]), np.repeat([1, 0], [200, 300]
 city = {"young": 0.5, "older": 0.5}
 
 def weights(group, city):
-    return np.ones(len(group))        # your turn: population share / sample share, for each answer
+    return np.ones(len(group))        # your code here: population share / sample share, for each answer
 
 def weighted_share(yes, w):
-    return yes.mean()                 # your turn
+    return yes.mean()                 # write your code here
 
 def effective_n(w):
-    return len(w)                     # your turn
+    return len(w)                     # write your code here
 
 w = weights(group, city)
-print(f"raw {yes.mean():.1%}, weighted {weighted_share(yes, w):.1%}, worth {effective_n(w):.0f} of {len(w)} answers")
+print(f"raw {yes.mean():.1%}, weighted {weighted_share(yes, w):.1%}, effective sample size {effective_n(w):.0f} of {len(w)}")
 --- check
 import numpy as np
 w = weights(group, city)
-ok(abs(w[0] / w[-1] - 500 / 150) < 1e-9, "Each younger answer counts 3.3 times an older one")
+ok(abs(w[0] / w[-1] - 500 / 150) < 1e-9, "Every answer from a younger person counts 3.3 times as much")
 ok(abs(weighted_share(yes, w) - 0.55) < 1e-9, "The weighted share is 55%, the average of 70% and 40%")
-ok(abs(effective_n(np.ones(80)) - 80) < 1e-9, "Equal weights cost nothing")
-ok(450 < effective_n(w) < 470, "650 answers are worth about 460")
+ok(abs(effective_n(np.ones(80)) - 80) < 1e-9, "With equal weights, the effective sample size does not change")
+ok(450 < effective_n(w) < 470, "The 650 answers have an effective sample size of about 460")
 --- answer
 import numpy as np
 group = np.array(["young"] * 150 + ["older"] * 500)
@@ -102,7 +102,7 @@ def effective_n(w):
     return np.sum(w) ** 2 / np.sum(w ** 2)
 
 w = weights(group, city)
-print(f"raw {yes.mean():.1%}, weighted {weighted_share(yes, w):.1%}, worth {effective_n(w):.0f} of {len(w)} answers")
+print(f"raw {yes.mean():.1%}, weighted {weighted_share(yes, w):.1%}, effective sample size {effective_n(w):.0f} of {len(w)}")
 @lab 3-1-count-models.ipynb | A model for the number of service requests | 90
 You load one year of service requests for every community in Calgary and add the population. First you fit a Poisson model with an offset. Then you check for overdispersion, change to a negative binomial model and see which effects are still significant. At the end you describe one community in a sentence that a city councillor would understand.
 @quiz
@@ -211,13 +211,13 @@ import math
 from scipy import stats
 
 def people_needed(p1, p2, alpha=0.05, power=0.80):
-    """People in each group."""
+    """Returns the number of people in each group."""
     z = stats.norm.ppf(1 - alpha / 2) + stats.norm.ppf(power)
-    return 0                       # your turn: the formula above, rounded up with math.ceil
+    return 0                       # your code here: the formula above, rounded up with math.ceil
 
 def split_p(a, b):
-    """p-value for the idea that a and b came from a fair 50/50 split."""
-    return 1.0                     # your turn: stats.chisquare([a, b]).pvalue
+    """Returns the p-value for the assumption that people were divided equally between a and b."""
+    return 1.0                     # your code here: stats.chisquare([a, b]).pvalue
 
 for new in (0.06, 0.055, 0.051):
     print(f"5% to {new:.1%}: {people_needed(0.05, new):,} in each group")
@@ -225,20 +225,20 @@ print("50,800 against 49,200:", split_p(50800, 49200))
 --- check
 n = people_needed(0.05, 0.06)
 ok(8100 < n < 8200, "5% to 6% needs about 8,160 in each group")
-ok(3.7 < people_needed(0.05, 0.055) / n < 4.0, "Half the effect needs nearly four times the people")
-ok(people_needed(0.05, 0.06, power=0.9) > n, "More power costs more people")
-ok(split_p(50800, 49200) < 0.001 and split_p(50100, 49900) > 0.3, "The first split is broken, the second is fine")
+ok(3.7 < people_needed(0.05, 0.055) / n < 4.0, "For half the effect, you need almost four times as many people")
+ok(people_needed(0.05, 0.06, power=0.9) > n, "For more power, you need more people")
+ok(split_p(50800, 49200) < 0.001 and split_p(50100, 49900) > 0.3, "The first split is not equal, and the second one is")
 --- answer
 import math
 from scipy import stats
 
 def people_needed(p1, p2, alpha=0.05, power=0.80):
-    """People in each group."""
+    """Returns the number of people in each group."""
     z = stats.norm.ppf(1 - alpha / 2) + stats.norm.ppf(power)
     return math.ceil(z ** 2 * (p1 * (1 - p1) + p2 * (1 - p2)) / (p1 - p2) ** 2)
 
 def split_p(a, b):
-    """p-value for the idea that a and b came from a fair 50/50 split."""
+    """Returns the p-value for the assumption that people were divided equally between a and b."""
     return stats.chisquare([a, b]).pvalue
 
 for new in (0.06, 0.055, 0.051):
@@ -260,12 +260,12 @@ def z_scores(a, b, n):
     return (b - a) / n / np.sqrt(2 * pooled * (1 - pooled) / n)
 
 z = z_scores(a, b, n)                        # one row per test, one column per day
-once = 0.0                                   # your turn: share of tests with |z| > 1.96 on the last day
-daily = 0.0                                  # your turn: share with |z| > 1.96 on any day
-print(f"look once: {once:.1%} false wins, look daily: {daily:.1%}")
+once = 0.0                                   # your code here: share of tests with |z| > 1.96 on the last day
+daily = 0.0                                  # your code here: share with |z| > 1.96 on any day
+print(f"one check: {once:.1%} false positives, daily checks: {daily:.1%}")
 --- check
-ok(0.03 < once < 0.07, "Looking once keeps the promise: about 5%")
-ok(0.2 < daily < 0.32, "Looking daily breaks it: about a quarter of tests of nothing 'win'")
+ok(0.03 < once < 0.07, "With one check, the rate of false positives is about 5%")
+ok(0.2 < daily < 0.32, "With daily checks, about a quarter of the tests are false positives")
 --- answer
 import numpy as np
 rng = np.random.default_rng(0)
@@ -281,7 +281,7 @@ def z_scores(a, b, n):
 z = z_scores(a, b, n)                        # one row per test, one column per day
 once = np.mean(np.abs(z[:, -1]) > 1.96)
 daily = np.mean((np.abs(z) > 1.96).any(axis=1))
-print(f"look once: {once:.1%} false wins, look daily: {daily:.1%}")
+print(f"one check: {once:.1%} false positives, daily checks: {daily:.1%}")
 @quiz
 ? You want to detect an effect half as large. How many more people do you need? !
 - Twice as many
@@ -396,24 +396,24 @@ def naive():
     return marks[tutored].mean() - marks[~tutored].mean()
 
 def within_groups():
-    """The gap inside each group, averaged by group size."""
+    """Returns the average of the differences within the groups, weighted by the size of the groups."""
     total = 0.0
     for g in (True, False):
         inside = keen == g
-        gap = 0.0                       # your turn
+        gap = 0.0                       # write your code here
         total += gap * inside.mean()
     return total
 
 def by_weighting():
-    chance = np.where(keen, tutored[keen].mean(), tutored[~keen].mean())     # chance of tutoring for each student
-    w = np.ones(n)                      # your turn: 1/chance if tutored, 1/(1 - chance) if not
+    chance = np.where(keen, tutored[keen].mean(), tutored[~keen].mean())     # probability of tutoring for each student
+    w = np.ones(n)                      # your code here: 1/chance if tutored, 1/(1 - chance) if not
     return np.average(marks[tutored], weights=w[tutored]) - np.average(marks[~tutored], weights=w[~tutored])
 
-print(f"naive {naive():.1f}, within groups {within_groups():.1f}, by weighting {by_weighting():.1f}, truth 5.0")
+print(f"simple comparison {naive():.1f}, within groups {within_groups():.1f}, by weighting {by_weighting():.1f}, truth 5.0")
 --- check
-ok(naive() > 12, "The naive gap is far too big")
-ok(abs(within_groups() - 5) < 0.4, "Like with like finds the true 5 marks")
-ok(abs(by_weighting() - 5) < 0.4, "Weighting finds it too")
+ok(naive() > 12, "The simple comparison gives a value that is much too large")
+ok(abs(within_groups() - 5) < 0.4, "The comparison within groups gives about 5 marks, the true effect")
+ok(abs(by_weighting() - 5) < 0.4, "The weighting gives the same result")
 --- answer
 import numpy as np
 rng = np.random.default_rng(0)
@@ -426,7 +426,7 @@ def naive():
     return marks[tutored].mean() - marks[~tutored].mean()
 
 def within_groups():
-    """The gap inside each group, averaged by group size."""
+    """Returns the average of the differences within the groups, weighted by the size of the groups."""
     total = 0.0
     for g in (True, False):
         inside = keen == g
@@ -435,11 +435,11 @@ def within_groups():
     return total
 
 def by_weighting():
-    chance = np.where(keen, tutored[keen].mean(), tutored[~keen].mean())     # chance of tutoring for each student
+    chance = np.where(keen, tutored[keen].mean(), tutored[~keen].mean())     # probability of tutoring for each student
     w = np.where(tutored, 1 / chance, 1 / (1 - chance))
     return np.average(marks[tutored], weights=w[tutored]) - np.average(marks[~tutored], weights=w[~tutored])
 
-print(f"naive {naive():.1f}, within groups {within_groups():.1f}, by weighting {by_weighting():.1f}, truth 5.0")
+print(f"simple comparison {naive():.1f}, within groups {within_groups():.1f}, by weighting {by_weighting():.1f}, truth 5.0")
 @code numpy
 ### Difference in differences
 City A made its buses free in month 13, and city B did not. The number of riders was growing in both cities. Calculate the effect of the free buses. Then repeat the calculation with month 7 as a false starting date, using only the first 12 months. This second result should be close to zero.
@@ -451,18 +451,18 @@ b = 200 + 2.0 * month + rng.normal(0, 1.5, 24)
 a = 150 + 2.0 * month + 18 * (month >= 13) + rng.normal(0, 1.5, 24)
 
 def did(a, b, month, start):
-    """How much more A changed than B, before and after start."""
+    """Returns how much more A changed than B between the time before and after the start."""
     before, after = month < start, month >= start
-    return 0.0                          # your turn
+    return 0.0                          # write your code here
 
 first = month <= 12
-print("just before and after in A:", round(a[12:].mean() - a[:12].mean(), 1))
+print("only before and after in A:", round(a[12:].mean() - a[:12].mean(), 1))
 print("difference in differences: ", round(did(a, b, month, 13), 1))
-print("fake date, should be ~0:   ", round(did(a[first], b[first], month[first], 7), 1))
+print("with a false date (should be about 0):   ", round(did(a[first], b[first], month[first], 7), 1))
 --- check
 ok(abs(did(a, b, month, 13) - 18) < 2, "The effect is about 18 thousand riders, not 42")
-ok(abs(did(a[first], b[first], month[first], 7)) < 2.5, "The fake date finds nothing, as it should")
-ok(abs(did(b, a, month, 13) + did(a, b, month, 13)) < 1e-9, "Swap the cities and the sign flips")
+ok(abs(did(a[first], b[first], month[first], 7)) < 2.5, "With a false date, the effect is about zero")
+ok(abs(did(b, a, month, 13) + did(a, b, month, 13)) < 1e-9, "If you exchange the cities, the sign changes")
 --- answer
 import numpy as np
 rng = np.random.default_rng(1)
@@ -471,14 +471,14 @@ b = 200 + 2.0 * month + rng.normal(0, 1.5, 24)
 a = 150 + 2.0 * month + 18 * (month >= 13) + rng.normal(0, 1.5, 24)
 
 def did(a, b, month, start):
-    """How much more A changed than B, before and after start."""
+    """Returns how much more A changed than B between the time before and after the start."""
     before, after = month < start, month >= start
     return (a[after].mean() - a[before].mean()) - (b[after].mean() - b[before].mean())
 
 first = month <= 12
-print("just before and after in A:", round(a[12:].mean() - a[:12].mean(), 1))
+print("only before and after in A:", round(a[12:].mean() - a[:12].mean(), 1))
 print("difference in differences: ", round(did(a, b, month, 13), 1))
-print("fake date, should be ~0:   ", round(did(a[first], b[first], month[first], 7), 1))
+print("with a false date (should be about 0):   ", round(did(a[first], b[first], month[first], 7), 1))
 @lab 3-3-cause.ipynb | Can you find the true effect without the experiment? | 120
 In the 1970s, a job training program was tested in a real experiment, so its true effect is known. Later, researchers tried to find the same effect with ordinary survey data. In this notebook you do the same. You begin with a simple comparison, which is far from the truth, and then improve it with matching and weighting.
 @quiz
@@ -604,14 +604,14 @@ def average_forecast(past, h=7):
     return np.full(h, past[-28:].mean())
 
 def seasonal_naive(past, h=7):
-    return np.zeros(h)                    # your turn: repeat the last seven values
+    return np.zeros(h)                    # your code here: repeat the last seven values
 
 def backtest(y, forecast, first=56, h=7):
-    """Average miss over every week from day 'first' on."""
+    """Returns the average error of all weeks from day 'first' on."""
     misses = []
     for start in range(first, len(y) - h + 1, h):
         past, future = y[:start], y[start:start + h]
-        misses.append(0.0)                # your turn: mean absolute error of this week's forecast
+        misses.append(0.0)                # your code here: mean absolute error of this week's forecast
     return np.mean(misses)
 
 print("28-day average:", round(backtest(y, average_forecast), 2))
@@ -621,9 +621,9 @@ import numpy as np
 ok(list(seasonal_naive(np.arange(20.0))) == [13, 14, 15, 16, 17, 18, 19], "Seasonal naive repeats last week")
 seen = []
 backtest(y, lambda past, h=7: (seen.append(len(past)), np.zeros(h))[1])
-ok(seen[0] == 56 and seen[-1] <= 357 and len(seen) == 44, "The forecast never gets to see the week it's predicting")
-ok(backtest(y, average_forecast) > 1.8 * backtest(y, seasonal_naive), "Knowing the weekday halves the miss")
-ok(3 < backtest(y, seasonal_naive) < 6, "The seasonal naive miss is about 4.5")
+ok(seen[0] == 56 and seen[-1] <= 357 and len(seen) == 44, "The forecast does not use the week that it predicts")
+ok(backtest(y, average_forecast) > 1.8 * backtest(y, seasonal_naive), "With the day of the week, the error is only half as large")
+ok(3 < backtest(y, seasonal_naive) < 6, "The average error of the seasonal naive forecast is about 4.5")
 --- answer
 import numpy as np
 rng = np.random.default_rng(2)
@@ -637,7 +637,7 @@ def seasonal_naive(past, h=7):
     return past[-7:][:h]
 
 def backtest(y, forecast, first=56, h=7):
-    """Average miss over every week from day 'first' on."""
+    """Returns the average error of all weeks from day 'first' on."""
     misses = []
     for start in range(first, len(y) - h + 1, h):
         past, future = y[:start], y[start:start + h]
@@ -652,41 +652,41 @@ Use past errors to create a range. Take the 5th and the 95th percentile of the e
 --- start
 import numpy as np
 rng = np.random.default_rng(3)
-truth = 100 + rng.standard_t(4, 1000) * 5        # misses with fat tails
+truth = 100 + rng.standard_t(4, 1000) * 5        # errors with many extreme values
 forecast = np.full(1000, 100.0)
 old, new = slice(0, 500), slice(500, 1000)
 
 def bell_range(miss):
     s = miss.std()
-    return -1.645 * s, 1.645 * s                 # assumes a bell curve
+    return -1.645 * s, 1.645 * s                 # assumes a normal distribution
 
 def past_range(miss):
-    return 0.0, 0.0                              # your turn: 5th and 95th percentile of the misses
+    return 0.0, 0.0                              # your code here: 5th and 95th percentile of the errors
 
 def coverage(lo, hi, truth, forecast):
-    return 0.0                                   # your turn: share of days inside [forecast + lo, forecast + hi]
+    return 0.0                                   # your code here: share of days inside [forecast + lo, forecast + hi]
 
 miss = (truth - forecast)[old]
 for name, f in [("bell curve", bell_range), ("past misses", past_range)]:
     lo, hi = f(miss)
-    print(f"{name}: {lo:.1f} to +{hi:.1f}, holds {coverage(lo, hi, truth[new], forecast[new]):.1%} of later days")
+    print(f"{name}: {lo:.1f} to +{hi:.1f}, correct on {coverage(lo, hi, truth[new], forecast[new]):.1%} of the later days")
 --- check
 import numpy as np
 lo, hi = past_range(np.arange(101.0) - 50)
-ok(abs(lo + 45) < 1e-6 and abs(hi - 45) < 1e-6, "The range runs from the 5th to the 95th percentile")
-ok(coverage(-1, 1, np.array([1.0, 5.0]), np.array([1.5, 1.0])) == 0.5, "Coverage is the share inside")
+ok(abs(lo + 45) < 1e-6 and abs(hi - 45) < 1e-6, "The range goes from the 5th to the 95th percentile")
+ok(coverage(-1, 1, np.array([1.0, 5.0]), np.array([1.5, 1.0])) == 0.5, "The coverage is the share of values inside the range")
 l, h = past_range(miss)
-ok(0.86 < coverage(l, h, truth[new], forecast[new]) < 0.94, "On later days the range holds about 90%")
+ok(0.86 < coverage(l, h, truth[new], forecast[new]) < 0.94, "On later days, the range contains about 90% of the values")
 --- answer
 import numpy as np
 rng = np.random.default_rng(3)
-truth = 100 + rng.standard_t(4, 1000) * 5        # misses with fat tails
+truth = 100 + rng.standard_t(4, 1000) * 5        # errors with many extreme values
 forecast = np.full(1000, 100.0)
 old, new = slice(0, 500), slice(500, 1000)
 
 def bell_range(miss):
     s = miss.std()
-    return -1.645 * s, 1.645 * s                 # assumes a bell curve
+    return -1.645 * s, 1.645 * s                 # assumes a normal distribution
 
 def past_range(miss):
     return np.quantile(miss, 0.05), np.quantile(miss, 0.95)
@@ -697,7 +697,7 @@ def coverage(lo, hi, truth, forecast):
 miss = (truth - forecast)[old]
 for name, f in [("bell curve", bell_range), ("past misses", past_range)]:
     lo, hi = f(miss)
-    print(f"{name}: {lo:.1f} to +{hi:.1f}, holds {coverage(lo, hi, truth[new], forecast[new]):.1%} of later days")
+    print(f"{name}: {lo:.1f} to +{hi:.1f}, correct on {coverage(lo, hi, truth[new], forecast[new]):.1%} of the later days")
 @lab 3-4-forecast.ipynb | Compare three forecasts on past data | 120
 You forecast the daily number of service requests in Calgary with three methods: seasonal naive, exponential smoothing and boosted trees. You test them on past data for one day and for two weeks ahead, and add a prediction interval to the best one. This notebook prepares you for project 2.
 @quiz
@@ -804,30 +804,30 @@ rate = np.linspace(0, 1, 1001)
 late, total = 7, 20
 
 def posterior(prior, late, total):
-    likelihood = np.ones_like(rate)          # your turn: rate^late * (1 - rate)^(total - late)
+    likelihood = np.ones_like(rate)          # your code here: rate^late * (1 - rate)^(total - late)
     p = prior * likelihood
     return p / p.sum()
 
 def summary(p):
-    """Average, and the middle 95% of belief."""
+    """Returns the average and the 95% interval of the posterior."""
     c = p.cumsum()
     return (rate * p).sum(), rate[np.searchsorted(c, 0.025)], rate[np.searchsorted(c, 0.975)]
 
 flat = np.ones_like(rate)
-sceptic = rate ** 19 * (1 - rate) ** 79      # like having seen 20 late buses in 100
+sceptic = rate ** 19 * (1 - rate) ** 79      # the same information as 20 late buses out of 100
 for name, prior in [("no idea", flat), ("sceptic", sceptic)]:
     m, lo, hi = summary(posterior(prior, late, total))
     print(f"{name}: {m:.0%}, between {lo:.0%} and {hi:.0%}")
 
 p = posterior(flat, late, total)
-over_half = 0.0                              # your turn: the chance that the true rate is above 50%
-print("chance it's above half:", round(float(over_half), 3))
+over_half = 0.0                              # your code here: the chance that the true rate is above 50%
+print("probability that the rate is above 50%:", round(float(over_half), 3))
 --- check
 import numpy as np
 m, lo, hi = summary(posterior(flat, 7, 20))
-ok(abs(m - 8 / 22) < 0.002, "With no prior opinion the average is 8/22, as the Beta formula says")
-ok(abs(summary(posterior(sceptic, 7, 20))[0] - 27 / 120) < 0.002, "The sceptic only moves to 22.5%")
-ok(abs(over_half - 0.0946) < 0.006, "There's about a 9% chance the true rate is above half")
+ok(abs(m - 8 / 22) < 0.002, "With a flat prior the average is 8/22, which matches the Beta formula")
+ok(abs(summary(posterior(sceptic, 7, 20))[0] - 27 / 120) < 0.002, "With the strong prior, the average is only 22.5%")
+ok(abs(over_half - 0.0946) < 0.006, "The probability that the true rate is above 50% is about 9%")
 --- answer
 import numpy as np
 rate = np.linspace(0, 1, 1001)
@@ -839,19 +839,19 @@ def posterior(prior, late, total):
     return p / p.sum()
 
 def summary(p):
-    """Average, and the middle 95% of belief."""
+    """Returns the average and the 95% interval of the posterior."""
     c = p.cumsum()
     return (rate * p).sum(), rate[np.searchsorted(c, 0.025)], rate[np.searchsorted(c, 0.975)]
 
 flat = np.ones_like(rate)
-sceptic = rate ** 19 * (1 - rate) ** 79      # like having seen 20 late buses in 100
+sceptic = rate ** 19 * (1 - rate) ** 79      # the same information as 20 late buses out of 100
 for name, prior in [("no idea", flat), ("sceptic", sceptic)]:
     m, lo, hi = summary(posterior(prior, late, total))
     print(f"{name}: {m:.0%}, between {lo:.0%} and {hi:.0%}")
 
 p = posterior(flat, late, total)
-over_half = p[rate > 0.5].sum()              # just add up the belief above 50%
-print("chance it's above half:", round(float(over_half), 3))
+over_half = p[rate > 0.5].sum()              # add up the posterior above 50%
+print("probability that the rate is above 50%:", round(float(over_half), 3))
 @code numpy
 ### Better estimates for small groups
 There are 100 communities, each with its own true rate. Some have only 3 requests and others have 300. Move each observed rate towards the overall rate, as if each community already had \`strength\` additional requests with the overall rate. Then compare the result with the true rates.
@@ -865,19 +865,19 @@ raw = late / n
 overall = late.sum() / n.sum()
 
 def shrink(late, n, overall, strength=40):
-    return raw                      # your turn: (late + strength * overall) / (n + strength)
+    return raw                      # your code here: (late + strength * overall) / (n + strength)
 
 better = shrink(late, n, overall)
 for name, est in [("raw", raw), ("everyone the same", np.full(100, overall)), ("shrunk", better)]:
-    print(f"{name:>18}: typical miss {np.abs(est - truth).mean():.3f}, on tiny groups {np.abs(est - truth)[n <= 5].mean():.3f}")
+    print(f"{name:>18}: average error {np.abs(est - truth).mean():.3f}, for very small groups {np.abs(est - truth)[n <= 5].mean():.3f}")
 --- check
 import numpy as np
 s = shrink(late, n, overall)
 miss = lambda e: np.abs(e - truth).mean()
-ok(miss(s) < miss(raw) and miss(s) < miss(np.full(100, overall)), "Shrinking beats both extremes")
+ok(miss(s) < miss(raw) and miss(s) < miss(np.full(100, overall)), "Partial pooling has the smallest error")
 big, small = n == 300, n == 3
-ok(np.abs(s - raw)[big].mean() < 0.02, "Large groups hardly move")
-ok(np.abs(s - raw)[small].mean() > 3 * np.abs(s - raw)[big].mean(), "Tiny groups move a lot")
+ok(np.abs(s - raw)[big].mean() < 0.02, "The estimates of large groups hardly change")
+ok(np.abs(s - raw)[small].mean() > 3 * np.abs(s - raw)[big].mean(), "The estimates of very small groups change a lot")
 --- answer
 import numpy as np
 rng = np.random.default_rng(6)
@@ -892,7 +892,7 @@ def shrink(late, n, overall, strength=40):
 
 better = shrink(late, n, overall)
 for name, est in [("raw", raw), ("everyone the same", np.full(100, overall)), ("shrunk", better)]:
-    print(f"{name:>18}: typical miss {np.abs(est - truth).mean():.3f}, on tiny groups {np.abs(est - truth)[n <= 5].mean():.3f}")
+    print(f"{name:>18}: average error {np.abs(est - truth).mean():.3f}, for very small groups {np.abs(est - truth)[n <= 5].mean():.3f}")
 @lab 3-5-bayes.ipynb | A multilevel model for small groups | 120
 In which communities do people really wait longer for the city to answer a request? Many communities have only a few requests. In this notebook you build a multilevel model with PyMC, check that the chains agree and compare the estimates with requests from a later month.
 @quiz

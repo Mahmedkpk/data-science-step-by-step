@@ -96,22 +96,22 @@ def rounds(late, total):
     return round(late / total) if total else 0.0
 
 def passes(f):
-    """True if f behaves like a proper late rate."""
+    """Returns True if f calculates the rate of late trips correctly."""
     try:
         assert f(0, 10) == 0
-        # your turn: add the checks that catch the three bugs
+        # your code here: add checks that find the three mistakes
     except (AssertionError, ZeroDivisionError):
         return False
     return True
 
 for f in (good, crashes, percent, rounds):
-    print(f"{f.__name__:>8}: {'passes' if passes(f) else 'caught'}")
+    print(f"{f.__name__:>8}: {'accepted' if passes(f) else 'mistake found'}")
 --- check
-ok(passes(good), "The correct version passes")
-ok(not passes(crashes), "Caught: it crashes when there are no trips")
-ok(not passes(percent), "Caught: it returns 50 instead of 0.5")
-ok(not passes(rounds), "Caught: it rounds")
-ok(passes(lambda late, total: (late * 1.0) / total if total > 0 else 0), "A different correct version passes too, so you're testing behaviour, not one way of writing it")
+ok(passes(good), "The correct version is accepted")
+ok(not passes(crashes), "Found: this version causes an error if there are no trips")
+ok(not passes(percent), "Found: this version returns 50 instead of 0.5")
+ok(not passes(rounds), "Found: this version rounds the result")
+ok(passes(lambda late, total: (late * 1.0) / total if total > 0 else 0), "A different correct version is also accepted, because the test checks the result and not the code")
 --- answer
 def good(late, total):
     return late / total if total else 0.0
@@ -126,18 +126,18 @@ def rounds(late, total):
     return round(late / total) if total else 0.0
 
 def passes(f):
-    """True if f behaves like a proper late rate."""
+    """Returns True if f calculates the rate of late trips correctly."""
     try:
         assert f(0, 10) == 0
-        assert f(1, 4) == 0.25           # a case done by hand
-        assert f(0, 0) == 0              # the edge: no trips at all
-        assert 0 <= f(9, 9) <= 1         # always true of a rate
+        assert f(1, 4) == 0.25           # an example that you can calculate yourself
+        assert f(0, 0) == 0              # a special case: no trips
+        assert 0 <= f(9, 9) <= 1         # a rate is always between 0 and 1
     except (AssertionError, ZeroDivisionError):
         return False
     return True
 
 for f in (good, crashes, percent, rounds):
-    print(f"{f.__name__:>8}: {'passes' if passes(f) else 'caught'}")
+    print(f"{f.__name__:>8}: {'accepted' if passes(f) else 'mistake found'}")
 @todo Add tests to one of your projects and publish a release
 Choose project 1, 2 or 3 and do the following.
 
@@ -268,11 +268,11 @@ def psi(train, live, bins=10):
     edges[0], edges[-1] = -np.inf, np.inf
     p = np.histogram(train, edges)[0] / len(train)
     q = np.histogram(live, edges)[0] / len(live)
-    p, q = np.clip(p, 1e-4, None), np.clip(q, 1e-4, None)     # no zeros inside a log
-    return 0.0                    # your turn
+    p, q = np.clip(p, 1e-4, None), np.clip(q, 1e-4, None)     # avoids the logarithm of zero
+    return 0.0                    # write your code here
 
 def decide(score):
-    return "calm"                 # your turn: "calm" under 0.1, "look" up to 0.25, otherwise "alarm"
+    return "calm"                 # your code here: "calm" under 0.1, "look" up to 0.25, otherwise "alarm"
 
 for name, live in [("a normal week", rng.gamma(2, 3, 2000)), ("slightly slower", rng.gamma(2, 3.8, 2000)), ("a snowstorm", rng.gamma(2, 6, 2000))]:
     s = psi(train, live)
@@ -280,10 +280,10 @@ for name, live in [("a normal week", rng.gamma(2, 3, 2000)), ("slightly slower",
 --- check
 import numpy as np
 r = np.random.default_rng(5); base = r.normal(0, 1, 50000)
-ok(psi(base, r.normal(0, 1, 50000)) < 0.01, "The same world scores close to zero")
-ok(abs(psi(base, r.normal(0.5, 1, 50000)) - 0.25) < 0.05, "Half a standard deviation of movement scores about 0.25")
-ok(psi(base, np.full(100, 99.0)) > 5, "Values never seen before set it off")
-ok([decide(x) for x in (0.05, 0.1, 0.2, 0.3)] == ["calm", "look", "look", "alarm"], "Each score leads to a decision")
+ok(psi(base, r.normal(0, 1, 50000)) < 0.01, "If the data has not changed, the value is close to zero")
+ok(abs(psi(base, r.normal(0.5, 1, 50000)) - 0.25) < 0.05, "A shift of half a standard deviation gives about 0.25")
+ok(psi(base, np.full(100, 99.0)) > 5, "New, unknown values lead to an alarm")
+ok([decide(x) for x in (0.05, 0.1, 0.2, 0.3)] == ["calm", "look", "look", "alarm"], "Every value leads to the correct decision")
 --- answer
 import numpy as np
 rng = np.random.default_rng(0)
@@ -294,7 +294,7 @@ def psi(train, live, bins=10):
     edges[0], edges[-1] = -np.inf, np.inf
     p = np.histogram(train, edges)[0] / len(train)
     q = np.histogram(live, edges)[0] / len(live)
-    p, q = np.clip(p, 1e-4, None), np.clip(q, 1e-4, None)     # no zeros inside a log
+    p, q = np.clip(p, 1e-4, None), np.clip(q, 1e-4, None)     # avoids the logarithm of zero
     return float(np.sum((q - p) * np.log(q / p)))
 
 def decide(score):
@@ -426,9 +426,9 @@ def report(group, repays, yes):
     for g in ("A", "B"):
         m = group == g
         out[g] = {"people": int(m.sum()),
-                  "approved": 0.0,          # your turn: share of the group approved
-                  "good approved": 0.0,     # your turn: of those who repay, the share approved
-                  "bad approved": 0.0}      # your turn: of those who don't, the share approved
+                  "approved": 0.0,          # your code here: share of the group approved
+                  "good approved": 0.0,     # your code here: of those who repay, the share approved
+                  "bad approved": 0.0}      # your code here: of those who don't, the share approved
     return out
 
 print("overall right:", round(float(np.mean(yes == repays)), 3))
@@ -439,10 +439,10 @@ import numpy as np
 r = report(group, repays, yes)
 g = group == "B"
 ok(abs(r["B"]["approved"] - yes[g].mean()) < 1e-9, "The selection rate is right")
-ok(abs(r["B"]["good approved"] - yes[g & repays].mean()) < 1e-9 and abs(r["A"]["bad approved"] - yes[(group == "A") & ~repays].mean()) < 1e-9, "So are the two rates that depend on the outcome")
-ok(r["A"]["good approved"] - r["B"]["good approved"] > 0.15, "Good borrowers in group B are turned down far more often")
+ok(abs(r["B"]["good approved"] - yes[g & repays].mean()) < 1e-9 and abs(r["A"]["bad approved"] - yes[(group == "A") & ~repays].mean()) < 1e-9, "The two rates that depend on the outcome are right")
+ok(r["A"]["good approved"] - r["B"]["good approved"] > 0.15, "Reliable borrowers in group B are rejected much more often")
 t = report(np.array(["A", "A", "B", "B"]), np.array([True, False, True, False]), np.array([True, True, False, False]))
-ok(t["A"]["good approved"] == 1 and t["B"]["approved"] == 0, "It works on a table small enough to check by eye")
+ok(t["A"]["good approved"] == 1 and t["B"]["approved"] == 0, "It also works for a small table that you can check yourself")
 --- answer
 import numpy as np
 rng = np.random.default_rng(1)
@@ -478,19 +478,19 @@ people = pd.DataFrame({
 })
 
 def smallest_crowd(df, columns):
-    return 0                      # your turn: group by the columns and take the smallest size
+    return 0                      # your code here: group by the columns and take the smallest size
 
 def blur(df):
     out = df.copy()
-    # your turn: turn age into a ten-year band such as "20s", keep only the first 3 letters of postal
+    # your code here: convert age to a group of ten years such as "20s", and keep only the first 3 characters of postal
     return out
 
 print("before:", smallest_crowd(people, ["age", "postal"]), " after:", smallest_crowd(blur(people), ["age", "postal"]))
 --- check
-ok(smallest_crowd(people, ["age", "postal"]) == 1, "Before blurring, every person is one of a kind")
+ok(smallest_crowd(people, ["age", "postal"]) == 1, "In the original table, every person is unique")
 b = blur(people)
-ok(smallest_crowd(b, ["age", "postal"]) == 3, "Afterwards everyone shares their traits with at least two others")
-ok(list(b.visits) == list(people.visits) and people.age.iloc[0] == 23, "The numbers you study are intact, and so is the original")
+ok(smallest_crowd(b, ["age", "postal"]) == 3, "After the change, every person has the same values as at least two others")
+ok(list(b.visits) == list(people.visits) and people.age.iloc[0] == 23, "The values for your analysis and the original table have not changed")
 --- answer
 import pandas as pd
 people = pd.DataFrame({

@@ -36,29 +36,29 @@ Calculate the value at risk, the expected shortfall and the maximum drawdown fro
 --- start
 import numpy as np
 rng = np.random.default_rng(4)
-returns = 0.0003 + 0.01 * rng.standard_t(3, 2500) / np.sqrt(3)       # ten years of days, with fat tails
+returns = 0.0003 + 0.01 * rng.standard_t(3, 2500) / np.sqrt(3)       # ten years of daily returns with many extreme values
 
 def value_at_risk(r, level=0.95):
-    return 0.0               # your turn: a positive number, the loss exceeded on 5% of days
+    return 0.0               # your code here: a positive number, the loss exceeded on 5% of days
 
 def expected_shortfall(r, level=0.95):
-    return 0.0               # your turn: the average loss on the days beyond the VaR
+    return 0.0               # your code here: the average loss on the days beyond the VaR
 
 def max_drawdown(r):
     wealth = np.cumprod(1 + r)
-    return 0.0               # your turn: the largest fall from a running peak, as a share (np.maximum.accumulate)
+    return 0.0               # your code here: the largest fall from an earlier highest point, as a share (np.maximum.accumulate)
 
 print(f"VaR {value_at_risk(returns):.2%}, shortfall {expected_shortfall(returns):.2%}, drawdown {max_drawdown(returns):.1%}")
 --- check
 import numpy as np
 r = np.array([-0.10, -0.05, 0.01, 0.02] + [0.0] * 16)
 ok(value_at_risk(returns) > 0 and abs(np.mean(returns < -value_at_risk(returns)) - 0.05) < 0.005, "5% of days are worse than the VaR")
-ok(expected_shortfall(returns) > 1.2 * value_at_risk(returns), "The average bad day is much worse than the VaR")
+ok(expected_shortfall(returns) > 1.2 * value_at_risk(returns), "The expected shortfall is clearly larger than the VaR")
 ok(abs(max_drawdown(np.array([0.1, -0.5, 0.2, -0.1])) - 0.5) < 0.05, "The drawdown is measured from the highest point so far")
 --- answer
 import numpy as np
 rng = np.random.default_rng(4)
-returns = 0.0003 + 0.01 * rng.standard_t(3, 2500) / np.sqrt(3)       # ten years of days, with fat tails
+returns = 0.0003 + 0.01 * rng.standard_t(3, 2500) / np.sqrt(3)       # ten years of daily returns with many extreme values
 
 def value_at_risk(r, level=0.95):
     return -np.quantile(r, 1 - level)
@@ -128,23 +128,23 @@ def N(x):
     return 0.5 * (1 + math.erf(x / math.sqrt(2)))
 
 def call(S, K, T, r, sigma):
-    return 0.0               # your turn: the formula above
+    return 0.0               # your code here: the formula above
 
 def implied(price, S, K, T, r):
-    """The sigma that gives this price. The price rises with sigma, so halve the range again and again."""
+    """Finds the sigma that gives this price. The price rises with sigma, so the function halves the range in every step."""
     low, high = 1e-4, 5.0
     for _ in range(80):
         mid = (low + high) / 2
-        pass                 # your turn: move low or high
+        pass                 # your code here: move low or high
     return (low + high) / 2
 
 p = call(100, 105, 0.5, 0.04, 0.25)
 print(f"price {p:.3f}, implied volatility {implied(p, 100, 105, 0.5, 0.04):.3f}")
 --- check
 ok(abs(call(100, 100, 1, 0.05, 0.2) - 10.4506) < 1e-3, "Matches the textbook value, 10.45")
-ok(abs(call(100, 60, 0.0001, 0.05, 0.2) - 40) < 0.01, "At the last moment it's worth its pay-off")
-ok(call(100, 100, 1, 0.05, 0.4) > call(100, 100, 1, 0.05, 0.2), "Jumpier means dearer")
-ok(abs(implied(call(100, 105, 0.5, 0.04, 0.33), 100, 105, 0.5, 0.04) - 0.33) < 1e-4, "Turning it round recovers the volatility")
+ok(abs(call(100, 60, 0.0001, 0.05, 0.2) - 40) < 0.01, "Just before the end, the option is worth its pay-off")
+ok(call(100, 100, 1, 0.05, 0.4) > call(100, 100, 1, 0.05, 0.2), "A higher volatility leads to a higher price")
+ok(abs(implied(call(100, 105, 0.5, 0.04, 0.33), 100, 105, 0.5, 0.04) - 0.33) < 1e-4, "Your second function finds the original volatility")
 --- answer
 import math
 
@@ -157,7 +157,7 @@ def call(S, K, T, r, sigma):
     return S * N(d1) - K * math.exp(-r * T) * N(d2)
 
 def implied(price, S, K, T, r):
-    """The sigma that gives this price. The price rises with sigma, so halve the range again and again."""
+    """Finds the sigma that gives this price. The price rises with sigma, so the function halves the range in every step."""
     low, high = 1e-4, 5.0
     for _ in range(80):
         mid = (low + high) / 2
@@ -220,41 +220,41 @@ This rule seems to make a large profit, although the prices are random. It holds
 --- start
 import numpy as np
 rng = np.random.default_rng(0)
-r = rng.normal(0, 0.01, 5000)                    # noise: no rule can really work
+r = rng.normal(0, 0.01, 5000)                    # random prices, so no rule can make a profit
 price = 100 * np.cumprod(1 + r)
 average = np.convolve(price, np.ones(10) / 10, "full")[:5000]; average[:9] = price[:9]
-signal = (price > average).astype(float)         # known only once the day is over
+signal = (price > average).astype(float)         # known only at the end of the day
 
 def cheating():
     return np.mean(signal * r) * 252             # average yearly return
 
 def honest(cost=0.001):
-    held = signal                                # your turn: today's holding must come from yesterday's signal
-    trades = np.zeros(5000)                      # your turn: 1 on days the holding changes
+    held = signal                                # your code here: what you hold today must depend on yesterday's signal
+    trades = np.zeros(5000)                      # your code here: 1 on days the holding changes
     return np.mean(held * r - cost * trades) * 252
 
-print(f"cheating: {cheating():.0%} a year. Honest: {honest():.0%} a year")
+print(f"with the error: {cheating():.0%} per year. Corrected: {honest():.0%} per year")
 --- check
-ok(cheating() > 0.3, "The cheating version looks brilliant")
-ok(abs(honest(0)) < 0.06, "With the right timing there's nothing left")
-ok(honest(0.001) < honest(0) - 0.02, "And costs turn nothing into a loss")
+ok(cheating() > 0.3, "The version with the error shows a large profit")
+ok(abs(honest(0)) < 0.06, "With the correct timing, there is no profit")
+ok(honest(0.001) < honest(0) - 0.02, "With trading costs, the rule loses money")
 --- answer
 import numpy as np
 rng = np.random.default_rng(0)
-r = rng.normal(0, 0.01, 5000)                    # noise: no rule can really work
+r = rng.normal(0, 0.01, 5000)                    # random prices, so no rule can make a profit
 price = 100 * np.cumprod(1 + r)
 average = np.convolve(price, np.ones(10) / 10, "full")[:5000]; average[:9] = price[:9]
-signal = (price > average).astype(float)         # known only once the day is over
+signal = (price > average).astype(float)         # known only at the end of the day
 
 def cheating():
     return np.mean(signal * r) * 252             # average yearly return
 
 def honest(cost=0.001):
-    held = np.concatenate([[0.0], signal[:-1]])  # decided last night, held today
+    held = np.concatenate([[0.0], signal[:-1]])  # decided at the end of the previous day
     trades = np.abs(np.diff(held, prepend=0.0))
     return np.mean(held * r - cost * trades) * 252
 
-print(f"cheating: {cheating():.0%} a year. Honest: {honest():.0%} a year")
+print(f"with the error: {cheating():.0%} per year. Corrected: {honest():.0%} per year")
 @quiz
 ? You tested 300 rules and the best has a yearly return of 22%. What do you know?
 - You've found something
@@ -334,19 +334,19 @@ most = [40, 25, 50]
 
 def best_plan(total_hours):
     """Return (plan, total value). linprog makes things small, so it needs the values with a minus sign."""
-    r = linprog(c=[0, 0, 0], A_ub=[hours], b_ub=[total_hours], bounds=[(0, m) for m in most])     # your turn: c
-    return r.x, 0.0                       # your turn: the value of the plan
+    r = linprog(c=[0, 0, 0], A_ub=[hours], b_ub=[total_hours], bounds=[(0, m) for m in most])     # your code here: c
+    return r.x, 0.0                       # your code here: the value of the plan
 
 def worth_of_an_hour(total_hours):
-    return 0.0                            # your turn: how much the value rises with one more hour
+    return 0.0                            # your code here: how much the value rises with one more hour
 
 plan, v = best_plan(120)
 print("potholes, trees, graffiti:", plan.round(1), "value", round(v, 1), "| one more hour adds", round(worth_of_an_hour(120), 2))
 --- check
 plan, v = best_plan(120)
 ok(abs(v - 312.5) < 1e-6, "The best plan is worth 312.5")
-ok(abs(plan[1] - 25) < 1e-6 and plan[2] < 1e-6, "Do every tree, then potholes, and leave the graffiti")
-ok(abs(worth_of_an_hour(120) - 2.5) < 1e-6, "One more hour is worth 2.5, half a pothole")
+ok(abs(plan[1] - 25) < 1e-6 and plan[2] < 1e-6, "The plan includes all the trees and as many potholes as possible, but no graffiti")
+ok(abs(worth_of_an_hour(120) - 2.5) < 1e-6, "One more hour is worth 2.5, which is half a pothole")
 ok(abs(worth_of_an_hour(400)) < 1e-6, "With more hours than jobs, another hour is worth nothing")
 --- answer
 from scipy.optimize import linprog
@@ -416,19 +416,19 @@ demand = np.clip(rng.normal(100, 25, 20000), 0, None)
 COST, PRICE = 2, 8
 
 def average_profit(baked):
-    return 0.0                        # your turn: average over all the days. You can't sell more than you baked
+    return 0.0                        # your code here: average over all the days. You cannot sell more than you baked
 
 def best_amount():
     amounts = np.arange(60, 181)
-    return 100                        # your turn: the amount with the highest average profit
+    return 100                        # your code here: the amount with the highest average profit
 
-covered = 0.5                         # your turn: the rule, c_u / (c_u + c_o). A lost sale costs the profit you'd have made
-print("bake", best_amount(), "| the rule says", round(float(np.quantile(demand, covered))), "| average profit", round(float(average_profit(best_amount()))))
+covered = 0.5                         # your code here: the formula, c_u / (c_u + c_o). A lost sale costs the profit that you miss
+print("bake", best_amount(), "| the formula gives", round(float(np.quantile(demand, covered))), "| average profit", round(float(average_profit(best_amount()))))
 --- check
 import numpy as np
-ok(abs(covered - 0.75) < 1e-9, "The rule: cover 75% of days")
-ok(abs(best_amount() - np.quantile(demand, 0.75)) <= 3, "Simulation and rule agree, at about 117 loaves")
-ok(average_profit(best_amount()) > average_profit(100) + 8, "Baking the average leaves money on the table every day")
+ok(abs(covered - 0.75) < 1e-9, "According to the formula, the bread should be enough on 75% of the days")
+ok(abs(best_amount() - np.quantile(demand, 0.75)) <= 3, "The simulation and the formula give the same result, about 117 loaves")
+ok(average_profit(best_amount()) > average_profit(100) + 8, "If you bake only the average, the profit is lower")
 --- answer
 import numpy as np
 rng = np.random.default_rng(0)
@@ -442,8 +442,8 @@ def best_amount():
     amounts = np.arange(60, 181)
     return int(amounts[np.argmax([average_profit(a) for a in amounts])])
 
-covered = (PRICE - COST) / ((PRICE - COST) + COST)     # losing a sale costs 6, throwing a loaf away costs 2
-print("bake", best_amount(), "| the rule says", round(float(np.quantile(demand, covered))), "| average profit", round(float(average_profit(best_amount()))))
+covered = (PRICE - COST) / ((PRICE - COST) + COST)     # a lost sale costs 6, an unsold loaf costs 2
+print("bake", best_amount(), "| the formula gives", round(float(np.quantile(demand, covered))), "| average profit", round(float(average_profit(best_amount()))))
 @quiz
 ? A help desk is busy 95% of the time. Calls go up by 3%. What happens to waiting?
 - It rises by about 3%
@@ -501,18 +501,18 @@ extra = {"new": 0.12, "regular": 0.13, "loyal": 0.01, "lapsed": 0.0}
 buys = rng.random(n) < np.array([without[s] + extra[s] * o for s, o in zip(segment, offered)])
 
 def uplift(s):
-    return 0.0                    # your turn: share buying with the offer minus share buying without it
+    return 0.0                    # your code here: share buying with the offer minus share buying without it
 
 def gain_per_person(s, margin=40, offer=10):
-    """Extra profit from sending the offer to one person here. The \$10 is only paid when they buy."""
+    """Returns the additional profit per person if you send the offer. The \$10 is paid only if the person buys."""
     with_offer = buys[(segment == s) & offered].mean(); left_alone = buys[(segment == s) & ~offered].mean()
-    return 0.0                    # your turn
+    return 0.0                    # write your code here
 
 for s in without: print(f"{s:>8}: uplift {uplift(s):.3f}, gain per person \${gain_per_person(s):.2f}")
 print("contact:", [s for s in without if gain_per_person(s) > 0])
 --- check
-ok(abs(uplift("new") - 0.12) < 0.03 and abs(uplift("loyal")) < 0.04, "The offer changes new customers' minds, not loyal ones'")
-ok(gain_per_person("loyal") < -3, "Sending it to loyal customers loses money: most would have bought anyway")
+ok(abs(uplift("new") - 0.12) < 0.03 and abs(uplift("loyal")) < 0.04, "The offer has an effect on new customers, but not on loyal ones")
+ok(gain_per_person("loyal") < -3, "For loyal customers the offer loses money, because most of them buy anyway")
 ok({s for s in without if gain_per_person(s) > 0} == {"new", "regular"}, "Contact new and regular customers only")
 --- answer
 import numpy as np
@@ -529,7 +529,7 @@ def uplift(s):
     return buys[here & offered].mean() - buys[here & ~offered].mean()
 
 def gain_per_person(s, margin=40, offer=10):
-    """Extra profit from sending the offer to one person here. The \$10 is only paid when they buy."""
+    """Returns the additional profit per person if you send the offer. The \$10 is paid only if the person buys."""
     with_offer = buys[(segment == s) & offered].mean(); left_alone = buys[(segment == s) & ~offered].mean()
     return with_offer * (margin - offer) - left_alone * margin
 
@@ -607,19 +607,19 @@ Calculate the relative risk, the absolute difference, the number needed to treat
 def effect(treated_ill, treated_total, control_ill, control_total):
     a, b = treated_ill / treated_total, control_ill / control_total
     return {
-        "relative risk": 0.0,            # your turn
-        "absolute difference": 0.0,      # your turn: control minus treated
-        "needed to treat": 0.0,          # your turn
-        "odds ratio": 0.0,               # your turn
+        "relative risk": 0.0,            # write your code here
+        "absolute difference": 0.0,      # your code here: control minus treated
+        "needed to treat": 0.0,          # write your code here
+        "odds ratio": 0.0,               # write your code here
     }
 
 for name, row in {"common illness": (300, 1000, 400, 1000), "rare illness": (3, 10000, 4, 10000)}.items():
     print(name, {k: round(v, 4) for k, v in effect(*row).items()})
 --- check
 c, r = effect(300, 1000, 400, 1000), effect(3, 10000, 4, 10000)
-ok(abs(c["relative risk"] - 0.75) < 1e-9 and abs(r["relative risk"] - 0.75) < 1e-9, "The same relative risk in both: 0.75")
-ok(abs(c["needed to treat"] - 10) < 1e-6 and abs(r["needed to treat"] - 10000) < 1e-3, "But 10 people treated per case avoided in one, and 10,000 in the other")
-ok(abs(r["odds ratio"] - r["relative risk"]) < 0.001 < abs(c["odds ratio"] - c["relative risk"]), "The odds ratio matches the relative risk only when the illness is rare")
+ok(abs(c["relative risk"] - 0.75) < 1e-9 and abs(r["relative risk"] - 0.75) < 1e-9, "The relative risk is 0.75 in both studies")
+ok(abs(c["needed to treat"] - 10) < 1e-6 and abs(r["needed to treat"] - 10000) < 1e-3, "To avoid one case, you treat 10 people in the first study and 10,000 in the second")
+ok(abs(r["odds ratio"] - r["relative risk"]) < 0.001 < abs(c["odds ratio"] - c["relative risk"]), "The odds ratio is close to the relative risk only if the disease is rare")
 --- answer
 def effect(treated_ill, treated_total, control_ill, control_total):
     a, b = treated_ill / treated_total, control_ill / control_total
@@ -695,32 +695,32 @@ Write a function that calculates the share of people without an event at each po
 --- start
 import numpy as np
 time = np.array([2, 3, 3, 5, 8, 8, 9, 12, 12, 15])
-event = np.array([1, 1, 0, 1, 1, 0, 1, 0, 0, 1])          # 0 means still fine when last seen
+event = np.array([1, 1, 0, 1, 1, 0, 1, 0, 0, 1])          # 0 means that there was no event until the last observation
 
 def kaplan_meier(time, event):
     """Return a list of (time, share still fine) at each time with an event."""
     share, steps = 1.0, []
     for t in np.unique(time[event == 1]):
-        at_risk = len(time)                 # your turn: people still being watched just before t
-        happened = 0                        # your turn: events at exactly t
+        at_risk = len(time)                 # your code here: people who are still observed just before t
+        happened = 0                        # your code here: events at exactly t
         share *= 1 - happened / at_risk
         steps.append((int(t), round(float(share), 4)))
     return steps
 
 print(kaplan_meier(time, event))
-print("dropping the unfinished:", kaplan_meier(time[event == 1], event[event == 1]))
+print("without the incomplete observations:", kaplan_meier(time[event == 1], event[event == 1]))
 --- check
 import numpy as np
 k = dict(kaplan_meier(time, event))
-ok(abs(k[2] - 0.9) < 1e-6 and abs(k[3] - 0.8) < 1e-6, "9 of 10 get past month 2, and 80% past month 3")
-ok(abs(k[5] - 0.6857) < 1e-3, "By month 5 only seven are still watched, so one event counts for more")
-ok(abs(k[9] - 0.4286) < 0.02, "At month 9 it stands at about 43%")
+ok(abs(k[2] - 0.9) < 1e-6 and abs(k[3] - 0.8) < 1e-6, "After month 2 the share is 90%, and after month 3 it is 80%")
+ok(abs(k[5] - 0.6857) < 1e-3, "In month 5 only seven people are still observed, so one event has a larger effect")
+ok(abs(k[9] - 0.4286) < 0.02, "After month 9 the share is about 43%")
 d = dict(kaplan_meier(time[event == 1], event[event == 1]))
-ok(d[9] < k[9] - 0.15, "Dropping the unfinished makes it look far worse")
+ok(d[9] < k[9] - 0.15, "Without the incomplete observations, the result is much too low")
 --- answer
 import numpy as np
 time = np.array([2, 3, 3, 5, 8, 8, 9, 12, 12, 15])
-event = np.array([1, 1, 0, 1, 1, 0, 1, 0, 0, 1])          # 0 means still fine when last seen
+event = np.array([1, 1, 0, 1, 1, 0, 1, 0, 0, 1])          # 0 means that there was no event until the last observation
 
 def kaplan_meier(time, event):
     """Return a list of (time, share still fine) at each time with an event."""
@@ -733,7 +733,7 @@ def kaplan_meier(time, event):
     return steps
 
 print(kaplan_meier(time, event))
-print("dropping the unfinished:", kaplan_meier(time[event == 1], event[event == 1]))
+print("without the incomplete observations:", kaplan_meier(time[event == 1], event[event == 1]))
 @quiz
 ? A patient is well at 14 months and then moves abroad. How do you record them?
 - Delete them
@@ -793,17 +793,17 @@ ill = rng.random(20000) < risk
 model = np.clip(risk + rng.normal(0, 0.05, 20000), 0.001, 0.999)
 
 def net_benefit(ill, treat, threshold):
-    return 0.0                                       # your turn: the formula above
+    return 0.0                                       # your code here: the formula above
 
-print("threshold   model   everyone   (no one is always 0)")
+print("threshold   model   everyone   (no one: always 0)")
 for t in (0.05, 0.10, 0.20, 0.40):
     print(f"{t:>8.0%} {net_benefit(ill, model >= t, t):>8.3f} {net_benefit(ill, np.ones(len(ill), bool), t):>9.3f}")
 --- check
 import numpy as np
 i, t = np.array([True, True, False, False]), np.array([True, False, True, False])
-ok(abs(net_benefit(i, t, 0.5)) < 1e-9 and abs(net_benefit(i, t, 0.2) - (0.25 - 0.25 * 0.25)) < 1e-9, "One right and one wrong cancel at 50%, and not at 20%")
-ok(all(net_benefit(ill, model >= p, p) > max(0, net_benefit(ill, np.ones(len(ill), bool), p)) for p in (0.1, 0.2, 0.3)), "From 10% to 30% the model beats treating everyone and treating no one")
-ok(net_benefit(ill, np.ones(len(ill), bool), 0.4) < 0, "At 40%, treating everyone does harm")
+ok(abs(net_benefit(i, t, 0.5)) < 1e-9 and abs(net_benefit(i, t, 0.2) - (0.25 - 0.25 * 0.25)) < 1e-9, "At a threshold of 50%, one correct and one wrong decision cancel out. At 20% they do not")
+ok(all(net_benefit(ill, model >= p, p) > max(0, net_benefit(ill, np.ones(len(ill), bool), p)) for p in (0.1, 0.2, 0.3)), "From 10% to 30%, the model is better than treating everyone and better than treating no one")
+ok(net_benefit(ill, np.ones(len(ill), bool), 0.4) < 0, "At 40%, treating everyone has a negative net benefit")
 --- answer
 import numpy as np
 rng = np.random.default_rng(3)
@@ -816,7 +816,7 @@ def net_benefit(ill, treat, threshold):
     right, wrong = np.sum(treat & ill), np.sum(treat & ~ill)
     return right / n - wrong / n * threshold / (1 - threshold)
 
-print("threshold   model   everyone   (no one is always 0)")
+print("threshold   model   everyone   (no one: always 0)")
 for t in (0.05, 0.10, 0.20, 0.40):
     print(f"{t:>8.0%} {net_benefit(ill, model >= t, t):>8.3f} {net_benefit(ill, np.ones(len(ill), bool), t):>9.3f}")
 @quiz
@@ -886,19 +886,19 @@ import numpy as np
 GOAL = np.array([105.0, 34.0]); HALF = 7.32 / 2
 
 def distance(x, y):
-    return 0.0               # your turn: metres to the middle of the goal
+    return 0.0               # your code here: metres to the middle of the goal
 
 def angle(x, y):
     """Degrees of goal in view: the angle between the lines to the two posts."""
     left, right = np.array([105 - x, 34 - HALF - y]), np.array([105 - x, 34 + HALF - y])
-    return 0.0               # your turn: arccos of the dot product over the two lengths, in degrees
+    return 0.0               # your code here: arccos of the dot product over the two lengths, in degrees
 
 for name, spot in {"penalty spot": (94, 34), "edge of the box": (88.5, 34), "tight angle": (100, 45)}.items():
     print(f"{name:>16}: {distance(*spot):5.1f} m, {angle(*spot):5.1f} degrees")
 --- check
-ok(abs(distance(94, 34) - 11) < 1e-9 and abs(distance(100, 46) - 13) < 1e-9, "The penalty spot is 11 metres out")
-ok(abs(angle(94, 34) - 36.8) < 0.1, "From the spot you see 36.8 degrees of goal")
-ok(angle(104.999, 34) > 179 and angle(105 - 1e-6, 50) < 0.01, "On the line in front you see all of it, and from beside the post nothing")
+ok(abs(distance(94, 34) - 11) < 1e-9 and abs(distance(100, 46) - 13) < 1e-9, "The distance from the penalty spot is 11 metres")
+ok(abs(angle(94, 34) - 36.8) < 0.1, "The angle from the penalty spot is 36.8 degrees")
+ok(angle(104.999, 34) > 179 and angle(105 - 1e-6, 50) < 0.01, "The angle is almost 180 degrees on the goal line and almost 0 next to the goal")
 --- answer
 import numpy as np
 GOAL = np.array([105.0, 34.0]); HALF = 7.32 / 2
@@ -965,7 +965,7 @@ import numpy as np
 zones = ["own box", "midfield", "final third", "their box"]
 shoot = np.array([0.0, 0.01, 0.10, 0.50])
 goal = np.array([0.0, 0.02, 0.05, 0.25])
-move = np.array([0.85, 0.80, 0.70, 0.30])           # the rest of the time the ball is lost
+move = np.array([0.85, 0.80, 0.70, 0.30])           # otherwise the ball is lost
 T = np.array([[0.5, 0.4, 0.1, 0.0],                 # row: where the ball is. Column: where a move takes it
               [0.1, 0.5, 0.35, 0.05],
               [0.0, 0.3, 0.45, 0.25],
@@ -974,7 +974,7 @@ T = np.array([[0.5, 0.4, 0.1, 0.0],                 # row: where the ball is. Co
 def threat(rounds=50):
     V = np.zeros(4)
     for _ in range(rounds):
-        V = V                                       # your turn
+        V = V                                       # write your code here
     return V
 
 V = threat()
@@ -984,14 +984,14 @@ print("a pass from midfield into the final third is worth", round(float(V[2] - V
 import numpy as np
 V = threat(200)
 ok(np.allclose(V, shoot * goal + move * (T @ V)), "The values satisfy the equation")
-ok(np.allclose(threat(1), shoot * goal), "After one round it knows only about shots")
-ok(all(np.diff(V) > 0), "The closer to goal, the more the ball is worth")
+ok(np.allclose(threat(1), shoot * goal), "After one round, the values include only direct shots")
+ok(all(np.diff(V) > 0), "The value increases towards the goal")
 --- answer
 import numpy as np
 zones = ["own box", "midfield", "final third", "their box"]
 shoot = np.array([0.0, 0.01, 0.10, 0.50])
 goal = np.array([0.0, 0.02, 0.05, 0.25])
-move = np.array([0.85, 0.80, 0.70, 0.30])           # the rest of the time the ball is lost
+move = np.array([0.85, 0.80, 0.70, 0.30])           # otherwise the ball is lost
 T = np.array([[0.5, 0.4, 0.1, 0.0],                 # row: where the ball is. Column: where a move takes it
               [0.1, 0.5, 0.35, 0.05],
               [0.0, 0.3, 0.45, 0.25],
@@ -1060,14 +1060,14 @@ games = [tuple(rng.choice(12, 2, replace=False)) for _ in range(3000)]
 wins = [rng.random() < 1 / (1 + 10 ** ((strength[b] - strength[a]) / 400)) for a, b in games]
 
 def chance(ra, rb):
-    return 0.5                          # your turn
+    return 0.5                          # write your code here
 
 def rate(games, wins, K=20):
     R, loss = np.zeros(12), []
     for (a, b), won in zip(games, wins):
         p = chance(R[a], R[b])
         loss.append(-np.log(p if won else 1 - p))
-        change = 0.0                    # your turn: K times the surprise
+        change = 0.0                    # your code here: K times the difference between the result and the expected result
         R[a] += change; R[b] -= change
     return R, np.mean(loss[-1500:])
 
@@ -1076,11 +1076,11 @@ for K in (2, 10, 20, 80):
     print(f"K {K:>2}: loss on the last 1,500 games {l:.4f} (guessing gives 0.6931)")
 --- check
 import numpy as np
-ok(abs(chance(1700, 1500) - 0.7597) < 1e-3, "200 points ahead means a 76% chance")
+ok(abs(chance(1700, 1500) - 0.7597) < 1e-3, "With 200 points more, the chance of winning is 76%")
 R, l = rate(games, wins, 10)
-ok(abs(R.sum()) < 1e-6, "What one team gains the other loses")
-ok(np.corrcoef(R, strength)[0, 1] > 0.95, "The ratings recover the hidden order")
-ok(l < 0.66 and rate(games, wins, 80)[1] > l, "It beats guessing, and a K that's too large chases luck")
+ok(abs(R.sum()) < 1e-6, "One team gains as many points as the other one loses")
+ok(np.corrcoef(R, strength)[0, 1] > 0.95, "The ratings show the real order of the teams")
+ok(l < 0.66 and rate(games, wins, 80)[1] > l, "The ratings are better than guessing, and a very large K makes them worse")
 --- answer
 import numpy as np
 rng = np.random.default_rng(1)
@@ -1170,12 +1170,12 @@ import numpy as np
 rng = np.random.default_rng(0)
 
 def lora_size(d, r):
-    """How many numbers are trained, and what share of the full matrix that is."""
-    return 0, 0.0                            # your turn
+    """Returns the number of trained values and their share of the full matrix."""
+    return 0, 0.0                            # write your code here
 
 def forward(x, W, A, B, alpha=16):
     r = A.shape[0]
-    return x @ W.T                           # your turn: add the correction, without ever building the big product B @ A
+    return x @ W.T                           # your code here: add the correction without calculating the large matrix B @ A
 
 d, r = 64, 4
 W, A, B = rng.normal(size=(d, d)), rng.normal(size=(r, d)), np.zeros((d, r))
@@ -1185,16 +1185,16 @@ print("unchanged at the start:", np.allclose(forward(x, W, A, B), x @ W.T))
 --- check
 import numpy as np
 n, s = lora_size(4096, 16)
-ok(n == 131072 and abs(s - 131072 / 4096 ** 2) < 1e-12, "131,072 numbers, 0.8% of the matrix")
+ok(n == 131072 and abs(s - 131072 / 4096 ** 2) < 1e-12, "131,072 values, which is 0.8% of the matrix")
 B2 = np.random.default_rng(1).normal(size=(d, r))
-ok(np.allclose(forward(x, W, A, B2, 16), x @ (W + 16 / r * B2 @ A).T), "Same result as changing the matrix itself")
-ok(np.allclose(forward(x, W, A, np.zeros((d, r))), x @ W.T), "With B at zero nothing has changed yet")
+ok(np.allclose(forward(x, W, A, B2, 16), x @ (W + 16 / r * B2 @ A).T), "The result is the same as with a changed matrix")
+ok(np.allclose(forward(x, W, A, np.zeros((d, r))), x @ W.T), "If B is zero, the output does not change")
 --- answer
 import numpy as np
 rng = np.random.default_rng(0)
 
 def lora_size(d, r):
-    """How many numbers are trained, and what share of the full matrix that is."""
+    """Returns the number of trained values and their share of the full matrix."""
     n = 2 * d * r
     return n, n / d ** 2
 
@@ -1262,7 +1262,7 @@ judge = np.where(rng.random(200) < 0.75, you, rng.random(200) < 0.9)
 
 def kappa(a, b):
     agree = np.mean(a == b)
-    by_chance = 0.0                # your turn: both say yes by luck, plus both say no by luck
+    by_chance = 0.0                # your code here: the chance that both say yes plus the chance that both say no
     return (agree - by_chance) / (1 - by_chance)
 
 hard = rng.random(300)                                       # some questions are hard for everyone
@@ -1270,21 +1270,21 @@ A = rng.random(300) > hard * 0.9
 B = np.where(rng.random(300) < 0.7, A, rng.random(300) > hard * 0.6)
 
 def range_of_gap(a, b, times=4000):
-    """95% range of the share right for b minus a, resampling questions and keeping pairs together."""
-    gaps = [0.0]                   # your turn
+    """Returns the 95% range of the accuracy of b minus the accuracy of a. It draws random samples of questions and keeps the pairs together."""
+    gaps = [0.0]                   # write your code here
     return np.quantile(gaps, 0.025), np.quantile(gaps, 0.975)
 
 print(f"agreement {np.mean(you == judge):.0%}, kappa {kappa(you, judge):.2f}")
-print(f"A {A.mean():.1%}, B {B.mean():.1%}, gap between {range_of_gap(A, B)[0]:+.1%} and {range_of_gap(A, B)[1]:+.1%}")
+print(f"A {A.mean():.1%}, B {B.mean():.1%}, range of the difference {range_of_gap(A, B)[0]:+.1%} to {range_of_gap(A, B)[1]:+.1%}")
 --- check
 import numpy as np
 r = np.random.default_rng(9)
-ok(abs(kappa(np.array([1, 1, 0, 0]) == 1, np.array([1, 1, 0, 0]) == 1) - 1) < 1e-9, "Perfect agreement gives 1")
-ok(abs(kappa(r.random(20000) < 0.9, r.random(20000) < 0.9)) < 0.03, "Two raters who ignore the answers get about 0, though they agree on 82%")
+ok(abs(kappa(np.array([1, 1, 0, 0]) == 1, np.array([1, 1, 0, 0]) == 1) - 1) < 1e-9, "Complete agreement gives 1")
+ok(abs(kappa(r.random(20000) < 0.9, r.random(20000) < 0.9)) < 0.03, "Two raters who answer at random get about 0, although they agree in 82% of the cases")
 lo, hi = range_of_gap(A, B)
-ok(lo < B.mean() - A.mean() < hi and 0.03 < hi - lo < 0.2, "The range surrounds the gap")
+ok(lo < B.mean() - A.mean() < hi and 0.03 < hi - lo < 0.2, "The range contains the difference")
 two = np.sqrt(A.var() / 300 + B.var() / 300) * 3.92
-ok(hi - lo < 0.92 * two, "Pairing makes it narrower than treating them as separate samples")
+ok(hi - lo < 0.92 * two, "With pairs, the range is narrower than with two separate samples")
 --- answer
 import numpy as np
 rng = np.random.default_rng(0)
@@ -1301,13 +1301,13 @@ A = rng.random(300) > hard * 0.9
 B = np.where(rng.random(300) < 0.7, A, rng.random(300) > hard * 0.6)
 
 def range_of_gap(a, b, times=4000):
-    """95% range of the share right for b minus a, resampling questions and keeping pairs together."""
+    """Returns the 95% range of the accuracy of b minus the accuracy of a. It draws random samples of questions and keeps the pairs together."""
     pick = np.random.default_rng(1).integers(0, len(a), (times, len(a)))
     gaps = b[pick].mean(axis=1) - a[pick].mean(axis=1)
     return np.quantile(gaps, 0.025), np.quantile(gaps, 0.975)
 
 print(f"agreement {np.mean(you == judge):.0%}, kappa {kappa(you, judge):.2f}")
-print(f"A {A.mean():.1%}, B {B.mean():.1%}, gap between {range_of_gap(A, B)[0]:+.1%} and {range_of_gap(A, B)[1]:+.1%}")
+print(f"A {A.mean():.1%}, B {B.mean():.1%}, range of the difference {range_of_gap(A, B)[0]:+.1%} to {range_of_gap(A, B)[1]:+.1%}")
 @quiz
 ? Your judge model agrees with you 88% of the time, and 90% of answers are good. Is that impressive?
 - Yes
@@ -1370,14 +1370,14 @@ The model has 8 billion weights, 32 layers and 8 key-value heads of size 128. Th
 GB = 1e9
 
 def weights_gb(billions, bits):
-    return 0.0                    # your turn
+    return 0.0                    # write your code here
 
 def cache_gb(tokens, layers=32, heads=8, head_size=128, bytes_each=2):
-    return 0.0                    # your turn: the formula above, in GB
+    return 0.0                    # your code here: the formula above, in GB
 
 def users(card_gb, billions, bits, tokens, spare=1.5):
-    """How many conversations of this length fit, keeping some memory spare."""
-    return 0                      # your turn
+    """Returns how many conversations of this length fit into the memory. A part of the memory stays free."""
+    return 0                      # write your code here
 
 for bits in (16, 8, 4):
     print(f"{bits:>2} bits: weights {weights_gb(8, bits):4.1f} GB, users with 8,000 tokens each: {users(24, 8, bits, 8000)}")
@@ -1385,7 +1385,7 @@ for bits in (16, 8, 4):
 ok(abs(weights_gb(8, 16) - 16) < 1e-9 and abs(weights_gb(8, 4) - 4) < 1e-9, "16 GB at 16 bits, 4 GB at 4 bits")
 ok(abs(cache_gb(8000) - 1.048576) < 1e-6, "One 8,000-token conversation needs about 1 GB")
 ok(users(24, 8, 16, 8000) == 6 and users(24, 8, 4, 8000) == 17, "6 users at 16 bits, 17 at 4 bits")
-ok(users(8, 8, 16, 8000) == 0, "And none if the weights alone don't fit")
+ok(users(8, 8, 16, 8000) == 0, "0 users if there is not enough memory for the weights")
 --- answer
 GB = 1e9
 
@@ -1396,7 +1396,7 @@ def cache_gb(tokens, layers=32, heads=8, head_size=128, bytes_each=2):
     return 2 * layers * heads * head_size * tokens * bytes_each / GB
 
 def users(card_gb, billions, bits, tokens, spare=1.5):
-    """How many conversations of this length fit, keeping some memory spare."""
+    """Returns how many conversations of this length fit into the memory. A part of the memory stays free."""
     free = card_gb - weights_gb(billions, bits) - spare
     return max(0, int(free / cache_gb(tokens)))
 

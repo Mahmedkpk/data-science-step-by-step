@@ -78,7 +78,7 @@ class Value:
     def __add__(self, other):
         out = Value(self.data + other.data, (self, other))
         def back():
-            self.grad += out.grad              # adding passes the slope to both
+            self.grad += out.grad              # an addition passes the gradient to both inputs
             other.grad += out.grad
         out._backward = back
         return out
@@ -86,7 +86,7 @@ class Value:
     def __mul__(self, other):
         out = Value(self.data * other.data, (self, other))
         def back():
-            pass                               # your turn
+            pass                               # write your code here
         out._backward = back
         return out
 
@@ -94,7 +94,7 @@ class Value:
         t = math.tanh(self.data)
         out = Value(t, (self,))
         def back():
-            pass                               # your turn
+            pass                               # write your code here
         out._backward = back
         return out
 
@@ -108,7 +108,7 @@ class Value:
                 order.append(v)
         visit(self)
         self.grad = 1.0
-        for v in reversed(order):              # from the result back to the inputs
+        for v in reversed(order):              # goes from the result back to the inputs
             v._backward()
 
 x, w, b = Value(2.0), Value(-0.5), Value(0.3)
@@ -120,10 +120,10 @@ import math
 def f(x, w, b): return math.tanh(x * w + b)
 x, w, b = Value(2.0), Value(-0.5), Value(0.3); (x * w + b).tanh().backward()
 h = 1e-6
-ok(abs(w.grad - (f(2, -0.5 + h, 0.3) - f(2, -0.5 - h, 0.3)) / (2 * h)) < 1e-5, "dy/dw matches a tiny nudge")
-ok(abs(x.grad - (f(2 + h, -0.5, 0.3) - f(2 - h, -0.5, 0.3)) / (2 * h)) < 1e-5, "dy/dx matches too")
+ok(abs(w.grad - (f(2, -0.5 + h, 0.3) - f(2, -0.5 - h, 0.3)) / (2 * h)) < 1e-5, "dy/dw matches the numeric gradient")
+ok(abs(x.grad - (f(2 + h, -0.5, 0.3) - f(2 - h, -0.5, 0.3)) / (2 * h)) < 1e-5, "dy/dx matches the numeric gradient")
 a = Value(3.0); (a * a).backward()
-ok(abs(a.grad - 6.0) < 1e-9, "A value used twice collects both slopes: the slope of a² at 3 is 6")
+ok(abs(a.grad - 6.0) < 1e-9, "If a value is used twice, both gradients are added: the slope of a² at 3 is 6")
 --- answer
 import math
 
@@ -135,7 +135,7 @@ class Value:
     def __add__(self, other):
         out = Value(self.data + other.data, (self, other))
         def back():
-            self.grad += out.grad              # adding passes the slope to both
+            self.grad += out.grad              # an addition passes the gradient to both inputs
             other.grad += out.grad
         out._backward = back
         return out
@@ -166,7 +166,7 @@ class Value:
                 order.append(v)
         visit(self)
         self.grad = 1.0
-        for v in reversed(order):              # from the result back to the inputs
+        for v in reversed(order):              # goes from the result back to the inputs
             v._backward()
 
 x, w, b = Value(2.0), Value(-0.5), Value(0.3)
@@ -191,9 +191,9 @@ def forward(X, W1, b1, W2, b2):
 
 def backward(X, y, h, p, W2):
     n = len(X)
-    d2 = (p - y) / n                   # slope at the output, for log loss
+    d2 = (p - y) / n                   # gradient at the output, for log loss
     gW2, gb2 = h.T @ d2, d2.sum(0)
-    d1 = np.zeros_like(h)              # your turn: send d2 back through W2, then through tanh
+    d1 = np.zeros_like(h)              # your code here: calculate the gradient before W2, then before tanh
     gW1, gb1 = X.T @ d1, d1.sum(0)
     return gW1, gb1, gW2, gb2
 
@@ -214,8 +214,8 @@ r = np.random.default_rng(3); Q = [r.normal(size=(2, 5)), r.normal(size=5), r.no
 loss = lambda: -np.mean(y * np.log(forward(X, *Q)[1]) + (1 - y) * np.log(1 - forward(X, *Q)[1]))
 h, p = forward(X, *Q); g = backward(X, y, h, p, Q[2])[0][0, 2]
 Q[0][0, 2] += 1e-5; up = loss(); Q[0][0, 2] -= 2e-5; down = loss()
-ok(abs(g - (up - down) / 2e-5) < 1e-6, "The slope of a first-layer weight matches a tiny nudge")
-ok(np.mean((forward(X, *P)[1] > 0.5) == y) > 0.97, "The trained network separates the spirals")
+ok(abs(g - (up - down) / 2e-5) < 1e-6, "The gradient of a weight in the first layer matches the numeric gradient")
+ok(np.mean((forward(X, *P)[1] > 0.5) == y) > 0.97, "The trained network separates the two spirals")
 --- answer
 import numpy as np
 rng = np.random.default_rng(0)
@@ -231,9 +231,9 @@ def forward(X, W1, b1, W2, b2):
 
 def backward(X, y, h, p, W2):
     n = len(X)
-    d2 = (p - y) / n                   # slope at the output, for log loss
+    d2 = (p - y) / n                   # gradient at the output, for log loss
     gW2, gb2 = h.T @ d2, d2.sum(0)
-    d1 = (d2 @ W2.T) * (1 - h ** 2)    # back through the weights, then through the bend
+    d1 = (d2 @ W2.T) * (1 - h ** 2)    # back through the weights, then through the activation function
     gW1, gb1 = X.T @ d1, d1.sum(0)
     return gW1, gb1, gW2, gb2
 
@@ -350,13 +350,13 @@ Move a filter over an image without padding. Then use it to find the left edge o
 import numpy as np
 
 def convolve(image, kernel):
-    """Slide kernel over image. At each spot, multiply and add up."""
+    """Moves the kernel over the image. At each position, it multiplies the values and adds them up."""
     H, W = image.shape
     k = kernel.shape[0]
     out = np.zeros((H - k + 1, W - k + 1))
     for i in range(out.shape[0]):
         for j in range(out.shape[1]):
-            out[i, j] = 0            # your turn
+            out[i, j] = 0            # write your code here
     return out
 
 image = np.zeros((8, 8)); image[2:6, 3:7] = 1
@@ -366,15 +366,15 @@ print(convolve(image, left_edge).astype(int))
 import numpy as np
 r = np.random.default_rng(0); im, k = r.normal(size=(6, 7)), r.normal(size=(3, 3))
 o = convolve(im, k)
-ok(o.shape == (4, 5), "A 3 by 3 filter shrinks a 6 by 7 image to 4 by 5")
-ok(abs(o[2, 3] - np.sum(im[2:5, 3:6] * k)) < 1e-9, "Each output is a patch times the filter, added up")
+ok(o.shape == (4, 5), "With a 3 by 3 filter, a 6 by 7 image becomes 4 by 5")
+ok(abs(o[2, 3] - np.sum(im[2:5, 3:6] * k)) < 1e-9, "Each output is the sum of the products of one part of the image and the filter")
 m = convolve(image, left_edge)
-ok(m.max() == 3 and set(np.argwhere(m == 3)[:, 1]) == {1, 2}, "The strongest response sits on the left edge")
+ok(m.max() == 3 and set(np.argwhere(m == 3)[:, 1]) == {1, 2}, "The highest value is at the left edge of the object")
 --- answer
 import numpy as np
 
 def convolve(image, kernel):
-    """Slide kernel over image. At each spot, multiply and add up."""
+    """Moves the kernel over the image. At each position, it multiplies the values and adds them up."""
     H, W = image.shape
     k = kernel.shape[0]
     out = np.zeros((H - k + 1, W - k + 1))
@@ -404,9 +404,9 @@ def adam(steps=200, rate=0.3, b1=0.9, b2=0.999, eps=1e-8):
     w = np.array([1.0, 10.0]); m = np.zeros(2); v = np.zeros(2)
     for t in range(1, steps + 1):
         g = grad(w)
-        m = m                               # your turn: b1 * m + (1 - b1) * g
-        v = v                               # your turn: b2 * v + (1 - b2) * g²
-        m_hat = m / (1 - b1 ** t)           # both start at zero, so scale them up early on
+        m = m                               # your code here: b1 * m + (1 - b1) * g
+        v = v                               # your code here: b2 * v + (1 - b2) * g²
+        m_hat = m / (1 - b1 ** t)           # both start at zero, so the first values have to be corrected
         v_hat = v / (1 - b2 ** t)
         w = w - rate * m_hat / (np.sqrt(v_hat) + eps)
     return w
@@ -415,10 +415,10 @@ print("plain:", sgd().round(3), "loss", round(loss(sgd()), 4))
 print("Adam: ", adam().round(3), "loss", round(loss(adam()), 4))
 --- check
 import numpy as np
-ok(loss(sgd()) > 1, "Plain descent is still stuck along the flat direction")
-ok(loss(adam()) < 0.1, "Adam has almost reached the bottom")
+ok(loss(sgd()) > 1, "Gradient descent is still far from the minimum in the flat direction")
+ok(loss(adam()) < 0.1, "Adam has almost reached the minimum")
 one = adam(steps=1)
-ok(np.allclose(np.array([1.0, 10.0]) - one, 0.3, atol=1e-3), "Its first step is the same size in both directions, however different the slopes")
+ok(np.allclose(np.array([1.0, 10.0]) - one, 0.3, atol=1e-3), "The first step of Adam has the same size in both directions, although the gradients are different")
 --- answer
 import numpy as np
 loss = lambda w: 0.5 * (100 * w[0] ** 2 + 0.1 * w[1] ** 2)
@@ -434,9 +434,9 @@ def adam(steps=200, rate=0.3, b1=0.9, b2=0.999, eps=1e-8):
     w = np.array([1.0, 10.0]); m = np.zeros(2); v = np.zeros(2)
     for t in range(1, steps + 1):
         g = grad(w)
-        m = b1 * m + (1 - b1) * g           # a running average of the slope
-        v = b2 * v + (1 - b2) * g ** 2      # and of its size
-        m_hat = m / (1 - b1 ** t)           # both start at zero, so scale them up early on
+        m = b1 * m + (1 - b1) * g           # running average of the gradient
+        v = b2 * v + (1 - b2) * g ** 2      # running average of the squared gradient
+        m_hat = m / (1 - b1 ** t)           # both start at zero, so the first values have to be corrected
         v_hat = v / (1 - b2 ** t)
         w = w - rate * m_hat / (np.sqrt(v_hat) + eps)
     return w
@@ -552,25 +552,25 @@ def softmax(z):
     return e / e.sum(axis=-1, keepdims=True)
 
 def attention(Q, K, V, causal=False):
-    """Return (output, weights). Row i of weights says how much token i looks at every token."""
+    """Returns (output, weights). Row i of the weights shows how much attention token i pays to every token."""
     d = Q.shape[-1]
-    scores = np.zeros((len(Q), len(K)))      # your turn: compare every query with every key, divide by sqrt(d)
+    scores = np.zeros((len(Q), len(K)))      # your code here: compare every query with every key, divide by sqrt(d)
     if causal:
-        pass                                 # your turn: set scores for later tokens to -inf (np.triu helps)
+        pass                                 # your code here: set scores for later tokens to -inf (np.triu helps)
     w = softmax(scores)
     return w @ V, w
 
 rng = np.random.default_rng(0)
-Q, K, V = rng.normal(size=(3, 4, 8))         # 4 tokens, 8 numbers each
+Q, K, V = rng.normal(size=(3, 4, 8))         # The output has 4 tokens with 8 values each
 print(attention(Q, K, V, causal=True)[1].round(2))
 --- check
 import numpy as np
 o, w = attention(Q, K, V)
-ok(np.allclose(w.sum(1), 1), "Each token's attention adds up to 1")
+ok(np.allclose(w.sum(1), 1), "The attention weights of each token add up to 1")
 ok(abs(np.log(w[1, 2] / w[1, 0]) - (Q[1] @ K[2] - Q[1] @ K[0]) / np.sqrt(8)) < 1e-9, "Scores are dot products divided by the square root of d")
 o2, m = attention(Q, K, V, causal=True)
-ok(np.allclose(m, np.tril(m)) and np.allclose(m.sum(1), 1), "With the mask, no token sees the future")
-ok(np.allclose(o2[0], V[0]), "So the first token can only look at itself")
+ok(np.allclose(m, np.tril(m)) and np.allclose(m.sum(1), 1), "With the mask, no token uses later tokens")
+ok(np.allclose(o2[0], V[0]), "The first token uses only itself")
 --- answer
 import numpy as np
 
@@ -579,7 +579,7 @@ def softmax(z):
     return e / e.sum(axis=-1, keepdims=True)
 
 def attention(Q, K, V, causal=False):
-    """Return (output, weights). Row i of weights says how much token i looks at every token."""
+    """Returns (output, weights). Row i of the weights shows how much attention token i pays to every token."""
     d = Q.shape[-1]
     scores = Q @ K.T / np.sqrt(d)
     if causal:
@@ -589,7 +589,7 @@ def attention(Q, K, V, causal=False):
     return w @ V, w
 
 rng = np.random.default_rng(0)
-Q, K, V = rng.normal(size=(3, 4, 8))         # 4 tokens, 8 numbers each
+Q, K, V = rng.normal(size=(3, 4, 8))         # The output has 4 tokens with 8 values each
 print(attention(Q, K, V, causal=True)[1].round(2))
 @code
 ### Write a tokenizer
@@ -599,15 +599,15 @@ from collections import Counter
 text = "taller tallest slower slowest colder coldest warmer warmest " * 5
 
 def most_common_pair(words):
-    """words is a list of token lists. Return the most frequent neighbouring pair."""
+    """words is a list of token lists. Returns the most frequent pair of neighbouring tokens."""
     pairs = Counter()
     for w in words:
-        pass                                  # your turn: count (w[i], w[i + 1])
+        pass                                  # your code here: count (w[i], w[i + 1])
     return pairs.most_common(1)[0][0] if pairs else None
 
 def merge(word, pair):
-    """Glue every occurrence of pair in this word into one token."""
-    return word                               # your turn
+    """Combines every occurrence of the pair in this word into one token."""
+    return word                               # write your code here
 
 words = [list(w) + ["_"] for w in text.split()]     # _ marks the end of a word
 learned = []
@@ -620,16 +620,16 @@ for _ in range(8):
 print("learned:", learned)
 print(words[:3])
 --- check
-ok(most_common_pair([list("abab"), list("ab")]) == ("a", "b"), "Counts pairs across words")
-ok(merge(list("aabab"), ("a", "b")) == ["a", "ab", "ab"], "Glues every occurrence, left to right")
-ok("est_" in learned, "It discovered the ending -est on its own")
-ok(len(learned) == 8 and all(len(x) > 1 for x in learned), "Eight merges were learned")
+ok(most_common_pair([list("abab"), list("ab")]) == ("a", "b"), "It counts the pairs in all words")
+ok(merge(list("aabab"), ("a", "b")) == ["a", "ab", "ab"], "It combines every occurrence, from left to right")
+ok("est_" in learned, "The ending -est has become a token")
+ok(len(learned) == 8 and all(len(x) > 1 for x in learned), "The function has learned eight merges")
 --- answer
 from collections import Counter
 text = "taller tallest slower slowest colder coldest warmer warmest " * 5
 
 def most_common_pair(words):
-    """words is a list of token lists. Return the most frequent neighbouring pair."""
+    """words is a list of token lists. Returns the most frequent pair of neighbouring tokens."""
     pairs = Counter()
     for w in words:
         for a, b in zip(w, w[1:]):
@@ -637,7 +637,7 @@ def most_common_pair(words):
     return pairs.most_common(1)[0][0] if pairs else None
 
 def merge(word, pair):
-    """Glue every occurrence of pair in this word into one token."""
+    """Combines every occurrence of the pair in this word into one token."""
     out, i = [], 0
     while i < len(word):
         if tuple(word[i:i + 2]) == pair:
@@ -782,18 +782,18 @@ def search(question, k):
     return [n for n in sorted(score, key=score.get, reverse=True)[:k] if score[n] > 0]
 
 def hit_rate(questions, k):
-    return 0.0           # your turn: share of questions whose right document is in search(question, k)
+    return 0.0           # your code here: share of questions whose right document is in search(question, k)
 
 def mrr(questions, k=5):
-    return 0.0           # your turn: average of 1/position of the right document, 0 if it's missing
+    return 0.0           # your code here: average of 1/position of the right document, 0 if it's missing
 
 print(f"hit@1 {hit_rate(questions, 1):.2f}, hit@3 {hit_rate(questions, 3):.2f}, MRR {mrr(questions):.2f}")
 print("missed:", [q for q, right in questions if right not in search(q, 3)])
 --- check
 ok(abs(hit_rate(questions, 1) - 5 / 6) < 0.01, "Five of six questions have the right document first")
-ok(hit_rate(questions, 3) <= hit_rate(questions, 5) and hit_rate(questions, 1) <= hit_rate(questions, 3), "Looking further down never lowers the hit rate")
-ok(abs(mrr([questions[0]]) - 1.0) < 1e-9 and mrr([("zebra", "hours")]) == 0, "MRR is 1 when the right one is first, and 0 when it's missing")
-ok("refunds" not in search("How do I get my money back?", 3), "Word matching can't connect money back with refund. Embeddings can")
+ok(hit_rate(questions, 3) <= hit_rate(questions, 5) and hit_rate(questions, 1) <= hit_rate(questions, 3), "With more results, the hit rate never decreases")
+ok(abs(mrr([questions[0]]) - 1.0) < 1e-9 and mrr([("zebra", "hours")]) == 0, "The MRR is 1 if the correct document is first, and 0 if it is missing")
+ok("refunds" not in search("How do I get my money back?", 3), "A keyword search does not know that money back means the same as refund. Embeddings do")
 --- answer
 import math, re
 from collections import Counter
@@ -838,18 +838,18 @@ sources = {"p3": "Staff receive 15 days of paid leave in their first year.",
            "p4": "Unused leave of up to 5 days may be carried into the next year."}
 
 def check(answer, sources):
-    # your turn: "not JSON", "no quotes", "unknown source" or "quote not found"
+    # your code here: "not JSON", "no quotes", "unknown source" or "quote not found"
     return True, "ok"
 
 good = '{"answer": "15 days", "quotes": [{"source": "p3", "text": "15 days of paid leave"}]}'
 fake = '{"answer": "20 days", "quotes": [{"source": "p3", "text": "20 days of paid leave"}]}'
 print(check(good, sources), check(fake, sources))
 --- check
-ok(check(good, sources) == (True, "ok"), "A supported answer passes")
-ok(check(fake, sources) == (False, "quote not found"), "An invented quote is caught")
-ok(check("Sure! You get 15 days.", sources) == (False, "not JSON"), "Plain text is refused")
-ok(check('{"answer": "15", "quotes": []}', sources) == (False, "no quotes"), "An answer with no quotes is refused")
-ok(check('{"answer": "x", "quotes": [{"source": "p9", "text": "x"}]}', sources) == (False, "unknown source"), "A page that doesn't exist is refused")
+ok(check(good, sources) == (True, "ok"), "An answer with a correct source is accepted")
+ok(check(fake, sources) == (False, "quote not found"), "An invented quote is rejected")
+ok(check("Sure! You get 15 days.", sources) == (False, "not JSON"), "An answer that is not JSON is rejected")
+ok(check('{"answer": "15", "quotes": []}', sources) == (False, "no quotes"), "An answer without quotes is rejected")
+ok(check('{"answer": "x", "quotes": [{"source": "p9", "text": "x"}]}', sources) == (False, "unknown source"), "An answer with an unknown page is rejected")
 --- answer
 import json
 sources = {"p3": "Staff receive 15 days of paid leave in their first year.",
@@ -993,15 +993,15 @@ db = sqlite3.connect(":memory:")
 db.executescript("CREATE TABLE requests (id INTEGER, service TEXT); INSERT INTO requests VALUES (1,'Pothole'),(2,'Tree'),(3,'Pothole');")
 
 def run_sql(query):
-    """The only tool. Return rows as text, or an error message the model can learn from."""
-    db.execute("PRAGMA query_only = OFF")           # your turn: ON makes the connection refuse any change
-    rows = db.execute(query).fetchall()             # your turn: catch sqlite3.Error and return "Error: ..."
-    return str(rows)                                # your turn: at most 20 rows
+    """The only tool of the agent. Returns the rows as text, or an error message that helps the model."""
+    db.execute("PRAGMA query_only = OFF")           # your code here: with ON, the connection rejects every change
+    rows = db.execute(query).fetchall()             # your code here: catch sqlite3.Error and return "Error: ..."
+    return str(rows)                                # your code here: at most 20 rows
 
 def agent(model, goal, max_steps=5):
     messages = [("user", goal)]
-    # your turn: ask model(messages). It returns ("answer", text) or ("sql", query).
-    # Run queries, add ("tool", result) to messages, and stop at max_steps with "Stopped at the step limit".
+    # your code here: ask model(messages). It returns ("answer", text) or ("sql", query).
+    # Runs the queries and adds ("tool", result) to messages. Stops at max_steps with "Stopped at the step limit".
     return "", messages
 
 script = iter([("sql", "SELECT COUNT(*) FROM request"), ("sql", "SELECT COUNT(*) FROM requests WHERE service = 'Pothole'"), ("answer", "2 requests")])
@@ -1011,23 +1011,23 @@ def play(*moves):
     it = iter(moves)
     return agent(lambda m: next(it), "goal")
 a, log = play(("sql", "SELECT COUNT(*) FROM requests"), ("answer", "3"))
-ok(a == "3" and any(r == "tool" and "3" in t for r, t in log), "It runs the query, shows the model the result, and returns the answer")
+ok(a == "3" and any(r == "tool" and "3" in t for r, t in log), "It runs the query, gives the result to the model and returns the answer")
 a, log = play(("sql", "SELECT * FROM nowhere"), ("answer", "sorry"))
-ok(a == "sorry" and any(r == "tool" and "Error" in t and "nowhere" in t for r, t in log), "A bad query comes back as a message, not a crash")
+ok(a == "sorry" and any(r == "tool" and "Error" in t and "nowhere" in t for r, t in log), "An incorrect query returns a message and does not stop the program")
 play(("sql", "DELETE FROM requests"), ("answer", "done"))
-ok(db.execute("SELECT COUNT(*) FROM requests").fetchone()[0] == 3, "A DELETE changes nothing")
+ok(db.execute("SELECT COUNT(*) FROM requests").fetchone()[0] == 3, "A DELETE query does not change the data")
 a, log = agent(lambda m: ("sql", "SELECT 1"), "loop for ever", max_steps=4)
-ok(a == "Stopped at the step limit" and sum(r == "tool" for r, _ in log) == 4, "An endless loop stops after 4 steps")
+ok(a == "Stopped at the step limit" and sum(r == "tool" for r, _ in log) == 4, "The loop stops after 4 steps")
 big = run_sql("WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 500) SELECT i FROM n")
-ok(len(big) < 400, "Long results are cut short")
+ok(len(big) < 400, "Long results are limited to 20 rows")
 --- answer
 import sqlite3
 db = sqlite3.connect(":memory:")
 db.executescript("CREATE TABLE requests (id INTEGER, service TEXT); INSERT INTO requests VALUES (1,'Pothole'),(2,'Tree'),(3,'Pothole');")
 
 def run_sql(query):
-    """The only tool. Return rows as text, or an error message the model can learn from."""
-    db.execute("PRAGMA query_only = ON")            # the database itself now refuses any change
+    """The only tool of the agent. Returns the rows as text, or an error message that helps the model."""
+    db.execute("PRAGMA query_only = ON")            # the database now rejects every change
     try:
         rows = db.execute(query).fetchmany(21)
     except sqlite3.Error as e:

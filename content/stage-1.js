@@ -95,16 +95,16 @@ raw = pd.DataFrame({
 })
 
 def tidy(raw):
-    # your turn: clean the column name, melt, turn text into numbers, drop the gaps
+    # your code here: clean the column name, melt, convert text to numbers, remove the missing values
     return raw
 
 print(tidy(raw))
 --- check
 t = tidy(raw)
 ok(list(t.columns) == ["station", "month", "riders"], "The columns are station, month, riders")
-ok(len(t) == 9, "Three gaps are gone, nine rows are left")
-ok(t.riders.sum() == 79330, "The riders add up")
-ok("Chinook" in set(t.station) and "Brentwood" in set(t.station), "Station names have no stray spaces")
+ok(len(t) == 9, "The three missing values are removed and nine rows remain")
+ok(t.riders.sum() == 79330, "The total number of riders is correct")
+ok("Chinook" in set(t.station) and "Brentwood" in set(t.station), "The station names contain no extra spaces")
 --- answer
 import pandas as pd
 
@@ -136,17 +136,17 @@ trips["late"] = rng.normal(3, 2, 300) + trips.line.map({"Red": 0, "Blue": 4, "MA
 
 def worst(trips, n=3):
     out = trips.copy()
-    out["extra"] = 0.0          # your turn: use groupby(...).late.transform(...)
-    return out.head(n)          # your turn: the n largest
+    out["extra"] = 0.0          # your code here: use groupby(...).late.transform(...)
+    return out.head(n)          # your code here: the n largest
 
 print(worst(trips))
 --- check
 w = worst(trips)
 med = trips.groupby("line").late.median()
 ok(len(w) == 3 and list(w.extra) == sorted(w.extra, reverse=True), "Three trips, largest first")
-ok(all(abs(r.late - med[r.line] - r.extra) < 1e-9 for r in w.itertuples()), "extra is measured against each trip's own line")
-ok(w.extra.min() >= (trips.late - trips.line.map(med)).nlargest(3).min() - 1e-9, "They really are the worst three")
-ok("extra" not in trips.columns, "The original table was left alone")
+ok(all(abs(r.late - med[r.line] - r.extra) < 1e-9 for r in w.itertuples()), "extra compares each trip with the median of its own line")
+ok(w.extra.min() >= (trips.late - trips.line.map(med)).nlargest(3).min() - 1e-9, "These are the three trips with the largest delay")
+ok("extra" not in trips.columns, "The original table has not changed")
 --- answer
 import pandas as pd, numpy as np
 rng = np.random.default_rng(7)
@@ -169,16 +169,16 @@ stops = pd.DataFrame({"stop_id": ["A", "B", "B", "C"], "name": ["Chinook", "Heri
 print("a plain merge gives", len(trips.merge(stops, on="stop_id")), "rows from", len(trips), "trips")
 
 def safe_join(trips, stops):
-    joined = trips.merge(stops, on="stop_id")     # your turn
-    unknown = 0                                   # your turn
+    joined = trips.merge(stops, on="stop_id")     # write your code here
+    unknown = 0                                   # write your code here
     return joined, unknown
 
 print(safe_join(trips, stops))
 --- check
 j, u = safe_join(trips, stops)
-ok(len(j) == 5 and sorted(j.trip) == [1, 2, 3, 4, 5], "Five trips in, five trips out")
+ok(len(j) == 5 and sorted(j.trip) == [1, 2, 3, 4, 5], "The result has all five trips and no duplicates")
 ok(u == 1, "One trip has an unknown stop")
-ok(j.loc[j.trip == 3, "name"].iloc[0] == "Heritage", "The names landed on the right trips")
+ok(j.loc[j.trip == 3, "name"].iloc[0] == "Heritage", "Every trip has the correct stop name")
 --- answer
 import pandas as pd
 trips = pd.DataFrame({"trip": [1, 2, 3, 4, 5], "stop_id": ["A", "B", "B", "C", "Z"]})
@@ -298,17 +298,17 @@ def slow(fares, target):
 def fast(fares, target):
     seen = {}                        # fare -> position
     for i, f in enumerate(fares):
-        pass                         # your turn: is (target - f) already in seen?
+        pass                         # your code here: is (target - f) already in seen?
     return None
 
 print(slow([4, 9, 2, 7], 11), fast([4, 9, 2, 7], 11))
 --- check
 import random, time
 ok(fast([4, 9, 2, 7], 11) == (1, 2), "Finds the pair at positions 1 and 2")
-ok(fast([5, 5], 10) == (0, 1) and fast([5], 10) is None, "Two equal fares count as a pair, one fare on its own doesn't")
+ok(fast([5, 5], 10) == (0, 1) and fast([5], 10) is None, "Two equal fares are a pair, but a single fare is not")
 big = [random.randrange(1, 10**9) * 2 for _ in range(200000)]
 t = time.perf_counter(); r = fast(big, 1); s = time.perf_counter() - t
-ok(r is None and s < 2, "Searches 200,000 fares in " + str(round(s, 2)) + " s")
+ok(r is None and s < 2, "It searches 200,000 fares in " + str(round(s, 2)) + " s")
 --- answer
 import random, time
 random.seed(1)
@@ -342,14 +342,14 @@ def wait_slow(people, buses):
     return np.array([buses[buses >= p].min() - p for p in people])
 
 def wait_fast(people, buses):
-    # your turn: np.searchsorted(buses, people) gives the position of the next bus
+    # your code here: np.searchsorted(buses, people) gives the position of the next bus
     return np.zeros(len(people))
 
 print(wait_slow(people[:3], buses), wait_fast(people[:3], buses))
 --- check
 import numpy as np, time
 people2 = people[people < buses[-1]]
-ok(np.allclose(wait_fast(people2[:300], buses), wait_slow(people2[:300], buses)), "Same answers as the slow version")
+ok(np.allclose(wait_fast(people2[:300], buses), wait_slow(people2[:300], buses)), "The results are the same as with the slow version")
 t = time.perf_counter(); w = wait_fast(people2, buses); s = time.perf_counter() - t
 ok(len(w) == len(people2) and s < 1, "200,000 passengers in " + str(round(s, 3)) + " s")
 --- answer
@@ -479,19 +479,19 @@ Solve the same regression in three ways: with the formula, with a library functi
 --- start
 import numpy as np
 rng = np.random.default_rng(1)
-X = np.column_stack([np.ones(200), rng.normal(size=(200, 2))])     # a column of ones gives the intercept
+X = np.column_stack([np.ones(200), rng.normal(size=(200, 2))])     # the column of ones is for the intercept
 y = X @ np.array([4.0, 2.5, -1.0]) + rng.normal(0, 0.5, 200)
 
 def by_formula(X, y):
-    return np.zeros(3)        # your turn: solve X'X w = X'y with np.linalg.solve
+    return np.zeros(3)        # your code here: solve X'X w = X'y with np.linalg.solve
 
 def by_library(X, y):
-    return np.zeros(3)        # your turn: np.linalg.lstsq(X, y, rcond=None)[0]
+    return np.zeros(3)        # your code here: np.linalg.lstsq(X, y, rcond=None)[0]
 
 def by_walking(X, y, rate=0.1, steps=500):
     w = np.zeros(X.shape[1])
     for _ in range(steps):
-        grad = np.zeros(3)    # your turn: 2/n * X'(Xw - y)
+        grad = np.zeros(3)    # your code here: 2/n * X'(Xw - y)
         w = w - rate * grad
     return w
 
@@ -500,13 +500,13 @@ for f in (by_formula, by_library, by_walking):
 --- check
 import numpy as np
 best = np.linalg.lstsq(X, y, rcond=None)[0]
-ok(np.allclose(by_formula(X, y), best), "The formula gives the least-squares answer")
-ok(np.allclose(by_library(X, y), best), "So does the library")
-ok(np.allclose(by_walking(X, y), best, atol=1e-3), "And so does walking downhill")
+ok(np.allclose(by_formula(X, y), best), "The formula gives the correct result")
+ok(np.allclose(by_library(X, y), best), "The library gives the same result")
+ok(np.allclose(by_walking(X, y), best, atol=1e-3), "Gradient descent gives the same result")
 --- answer
 import numpy as np
 rng = np.random.default_rng(1)
-X = np.column_stack([np.ones(200), rng.normal(size=(200, 2))])     # a column of ones gives the intercept
+X = np.column_stack([np.ones(200), rng.normal(size=(200, 2))])     # the column of ones is for the intercept
 y = X @ np.array([4.0, 2.5, -1.0]) + rng.normal(0, 0.5, 200)
 
 def by_formula(X, y):
@@ -538,12 +538,12 @@ def loss(w):
 
 def gradient(w):
     p = 1 / (1 + np.exp(-X @ w))
-    return X.T @ (y - p) / len(y)        # your turn: one thing here is wrong
+    return X.T @ (y - p) / len(y)        # your code here: there is one mistake in this line
 
 def numeric(f, w, h=1e-5):
     g = np.zeros_like(w)
     for i in range(len(w)):
-        pass                             # your turn: (f(w + step) - f(w - step)) / (2h), nudging only weight i
+        pass                             # your code here: (f(w + step) - f(w - step)) / (2h), where only weight i changes
     return g
 
 w = np.array([0.3, -0.2, 0.5])
@@ -552,7 +552,7 @@ print("numeric", np.round(numeric(loss, w), 4))
 --- check
 import numpy as np
 ok(np.allclose(numeric(lambda v: np.sum(v ** 2), np.array([1.0, 2.0])), [2, 4], atol=1e-4), "The slope of w squared is 2w")
-ok(np.allclose(gradient(w), numeric(loss, w), atol=1e-6), "Your gradient agrees with the numeric one")
+ok(np.allclose(gradient(w), numeric(loss, w), atol=1e-6), "Your gradient matches the numeric one")
 --- answer
 import numpy as np
 rng = np.random.default_rng(2)
@@ -564,7 +564,7 @@ def loss(w):
 
 def gradient(w):
     p = 1 / (1 + np.exp(-X @ w))
-    return X.T @ (p - y) / len(y)        # prediction minus truth, not the other way round
+    return X.T @ (p - y) / len(y)        # prediction minus true value, and not the opposite
 
 def numeric(f, w, h=1e-5):
     g = np.zeros_like(w)
@@ -694,17 +694,17 @@ after = rng.exponential(8, 60)
 def bootstrap(x, stat, times=4000):
     draws = []
     for _ in range(times):
-        sample = x                     # your turn: len(x) values from x, with replacement
+        sample = x                     # your code here: len(x) values from x, with replacement
         draws.append(stat(sample))
     return np.quantile(draws, [0.025, 0.975])
 
 def permutation(a, b, times=4000):
-    """Share of shuffles with a gap in averages at least as large as the real one, in either direction."""
+    """Returns the share of shuffles in which the difference between the averages is at least as large as the real one, in either direction."""
     real = abs(a.mean() - b.mean())
     both, hits = np.concatenate([a, b]), 0
     for _ in range(times):
         mixed = rng.permutation(both)
-        gap = 0                        # your turn: split mixed into two groups of the original sizes
+        gap = 0                        # your code here: split mixed into two groups of the original sizes
         hits += gap >= real
     return hits / times
 
@@ -713,11 +713,11 @@ print("p for the difference:", permutation(before, after))
 --- check
 import numpy as np
 lo, hi = bootstrap(before, np.median)
-ok(lo < np.median(before) < hi and 2 < hi - lo < 14, "The interval surrounds the median and has a sensible width")
+ok(lo < np.median(before) < hi and 2 < hi - lo < 14, "The interval contains the median and has a realistic width")
 l, h = bootstrap(np.arange(100.0), np.mean)
-ok(abs((h - l) - 4 * 28.9 / 10) < 1.6, "For an average it agrees with the formula, about 4 standard errors wide")
-ok(permutation(before, before + 0.0) > 0.9, "Two identical groups are never surprising")
-ok(permutation(np.zeros(20), np.ones(20)) < 0.01, "Two completely different groups are")
+ok(abs((h - l) - 4 * 28.9 / 10) < 1.6, "For an average, the width matches the formula, about 4 standard errors")
+ok(permutation(before, before + 0.0) > 0.9, "For two identical groups, p is close to 1")
+ok(permutation(np.zeros(20), np.ones(20)) < 0.01, "For two completely different groups, p is close to 0")
 --- answer
 import numpy as np
 rng = np.random.default_rng(0)
@@ -732,7 +732,7 @@ def bootstrap(x, stat, times=4000):
     return np.quantile(draws, [0.025, 0.975])
 
 def permutation(a, b, times=4000):
-    """Share of shuffles with a gap in averages at least as large as the real one, in either direction."""
+    """Returns the share of shuffles in which the difference between the averages is at least as large as the real one, in either direction."""
     real = abs(a.mean() - b.mean())
     both, hits = np.concatenate([a, b]), 0
     for _ in range(times):
@@ -880,20 +880,20 @@ n = 500
 d = pd.DataFrame({"area": rng.uniform(35, 150, n), "near": rng.integers(0, 2, n)})
 d["rent"] = 700 + 11 * d.area + 450 * d.near - 3 * d.near * d.area + rng.normal(0, 90, n)
 
-fit = smf.ols("rent ~ area + near", data=d).fit(cov_type="HC3")      # your turn: add the interaction
+fit = smf.ols("rent ~ area + near", data=d).fit(cov_type="HC3")      # your code here: add the interaction
 print(fit.params.round(1))
 
 def station_premium(area):
-    """Extra rent per month for being near a station, for a flat of this area."""
-    return fit.params["near"]                                        # your turn
+    """Returns the additional rent per month near a station for an apartment of this size."""
+    return fit.params["near"]                                        # write your code here
 
 for a in (40, 100, 140):
     print(a, "square metres:", round(station_premium(a)))
 --- check
-ok(len(fit.params) == 4, "The model has four weights: base, area, near and their product")
-ok(abs(station_premium(40) - 330) < 45, "A 40 square metre flat gains about 330 a month")
-ok(abs(station_premium(140) - 30) < 45, "A 140 square metre one gains almost nothing")
-ok(abs(fit.params.iloc[-1] + 3) < 0.6, "Each extra square metre takes about 3 off the premium")
+ok(len(fit.params) == 4, "The model has four weights: the intercept, area, near and their product")
+ok(abs(station_premium(40) - 330) < 45, "For 40 square metres, the additional rent is about 330")
+ok(abs(station_premium(140) - 30) < 45, "For 140 square metres, it is close to zero")
+ok(abs(fit.params.iloc[-1] + 3) < 0.6, "With each additional square metre, it decreases by about 3")
 --- answer
 import numpy as np, pandas as pd
 import statsmodels.formula.api as smf
@@ -906,7 +906,7 @@ fit = smf.ols("rent ~ area * near", data=d).fit(cov_type="HC3")      # a * b mea
 print(fit.params.round(1))
 
 def station_premium(area):
-    """Extra rent per month for being near a station, for a flat of this area."""
+    """Returns the additional rent per month near a station for an apartment of this size."""
     return fit.params["near"] + fit.params["area:near"] * area
 
 for a in (40, 100, 140):
@@ -919,22 +919,22 @@ import numpy as np
 b0, b1 = -4.0, 0.08
 
 def chance(km):
-    return 0.0           # your turn
+    return 0.0           # write your code here
 
 def odds_ratio(extra_km):
-    return 1.0           # your turn: how many times the odds grow
+    return 1.0           # your code here: the factor by which the odds increase
 
 def even_odds():
-    return 0.0           # your turn: the distance where the chance is 50%
+    return 0.0           # your code here: the distance where the chance is 50%
 
 for km in (10, 30, 50, 70):
     print(km, "km:", round(float(chance(km)), 2))
 --- check
 import numpy as np
-ok(abs(chance(50) - 0.5) < 1e-9 and abs(chance(10) - 0.0392) < 0.001, "Chances run from 4% at 10 km to 50% at 50 km")
-ok(abs(odds_ratio(10) - np.exp(0.8)) < 1e-9, "Ten more kilometres multiply the odds by about 2.2")
-ok(abs(even_odds() - 50) < 1e-9, "Even odds at 50 km")
-ok(abs((chance(60) / (1 - chance(60))) / (chance(50) / (1 - chance(50))) - odds_ratio(10)) < 1e-6, "The odds ratio is the same wherever you start")
+ok(abs(chance(50) - 0.5) < 1e-9 and abs(chance(10) - 0.0392) < 0.001, "The probability is 4% at 10 km and 50% at 50 km")
+ok(abs(odds_ratio(10) - np.exp(0.8)) < 1e-9, "Ten additional kilometres multiply the odds by about 2.2")
+ok(abs(even_odds() - 50) < 1e-9, "The probability reaches 50% at 50 km")
+ok(abs((chance(60) / (1 - chance(60))) / (chance(50) / (1 - chance(50))) - odds_ratio(10)) < 1e-6, "The odds ratio does not depend on the starting distance")
 --- answer
 import numpy as np
 b0, b1 = -4.0, 0.08
