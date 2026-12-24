@@ -1,6 +1,6 @@
 # Architecture
 
-**Status: version 1 is built, with three project streams and a new look. All slices below are done except hosting, which is slice 10.**
+**Status: version 1 is built, with three project streams and a new look. All slices below are done.**
 
 ## Decision
 
@@ -69,7 +69,7 @@ One typeface, Figtree, and JetBrains Mono for code. The page is black on white, 
 7. A new look: one typeface, white page, colours that each have a job. *Done*
 8. Three project streams, with eleven more projects and their starters. *Done*
 9. Guess first, one step at a time, search. *Done*
-10. Online as its own site. *Next*
+10. Online as its own site: https://mahmedkpk.github.io/data-science-step-by-step/. *Done*
 
 ## Risks
 
