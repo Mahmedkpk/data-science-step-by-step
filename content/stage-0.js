@@ -1,61 +1,69 @@
 mod(String.raw`
 0.2 | Your workbench
-@try
-You come back to a project after four months and the notebook no longer runs. What's the most likely reason?
-- The data was deleted :: Possible, but rarer than you'd think.
-+ A library was updated since then :: Yes. If you didn't write down the versions, you're running a different project now.
-- Python forgot your variables :: It always does. That's fine when the notebook runs from top to bottom.
+@intro
+Before you analyse data, you need a place to work. In this lesson you set up a project folder, install Python and its libraries, and learn how to save versions of your work with Git and share them on GitHub.
+
+You will use this setup in every project of the course, so it is worth doing carefully once.
 @idea
-A project someone else can run has five things. Set them up once and copy the folder for the next one.
+A project that other people can run needs five things. You set them up once and can copy the folder for your next project.
 
-### 1. Its own environment
-Each project gets its own Python and its own libraries, with versions written down. The tool to learn is \`uv\`: one program that installs Python, makes the environment and records exact versions in a lock file.
+### 1. A separate environment for each project
+Different projects often need different versions of the same library. To keep them apart, each project gets its own Python and its own libraries. The tool \`uv\` does this for you. It installs Python, creates the environment and writes down the exact versions in a file.
 
 \`\`\`
-uv init bus-delays          # new project folder
+uv init bus-delays          # create a new project folder
 cd bus-delays
-uv add pandas matplotlib    # install and record
-uv run python main.py       # run inside this project's environment
+uv add pandas matplotlib    # install libraries and record their versions
+uv run python main.py       # run a script in this project's environment
 \`\`\`
 
-Anyone who clones it types \`uv sync\` and gets the same versions you had.
+If someone else downloads your project, they type \`uv sync\` and get the same versions as you.
 
-### 2. A folder that explains itself
+### 2. A clear folder structure
 \`\`\`
 bus-delays/
-  README.md        what it is, how to run it, what you found
+  README.md        what the project is, how to run it, what you found
   pyproject.toml   the libraries it needs
-  data/raw/        never edited, not in git
-  notebooks/       exploring
-  src/             code you use twice
-  reports/         charts and the write-up
+  data/raw/        the original data, never edited and not stored in Git
+  notebooks/       your exploration
+  src/             functions that you use more than once
+  reports/         charts and the final report
 \`\`\`
 
-### 3. History
-{{Git::A program that saves named snapshots of a folder, so you can see what changed and go back.}} saves snapshots. The daily loop is short:
+### 3. Git and GitHub
+{{Git::A program that saves versions of a folder, so you can see what changed and go back to an earlier version.}} saves versions of your files. {{GitHub::A website that stores a copy of your Git project online, so that others can see it and work on it.}} keeps a copy of them online. You will use three commands every day:
 
 \`\`\`
-git add src/clean.py
-git commit -m "Drop trips with no stop id"
-git push
+git add src/clean.py                    # choose the changes you want to save
+git commit -m "Drop trips with no stop id"   # save them as a version on your computer
+git push                                # copy your versions to GitHub
 \`\`\`
 
-Write the message as what the change does. Try risky ideas on a {{branch::A parallel line of snapshots. Merge it if the idea works, delete it if it doesn't.}}, so the main line always runs.
+The text after \`-m\` is the commit message. It should say what the change does. If you want to try something that might not work, create a {{branch::A separate line of versions. You merge it into the main line if the idea works, or delete it if it doesn't.}} first, so that the main version of your project keeps working.
 
-### 4. A \`.gitignore\`
-Big data, passwords and API keys never go into git. Put keys in a \`.env\` file, list \`.env\` and \`data/\` in \`.gitignore\`, and do it before the first commit. A key that was pushed once is public for good, even after you delete it. Cancel it and make a new one.
+### 4. A \`.gitignore\` file
+Some files should never go into Git: large datasets, passwords and API keys. List them in a file called \`.gitignore\` before your first commit. Keys usually go in a file named \`.env\`, so add \`.env\` and \`data/\` to the list.
 
-### 5. Notebook or script?
-Explore in a notebook. The moment you copy a cell into a second notebook, move it into \`src/\` as a function and import it. And before you share a notebook, restart it and run every cell in order. Half of all broken notebooks fail that test.
+If you push a key by accident, deleting it is not enough, because Git keeps the old versions. Cancel the key and create a new one.
+
+### 5. Notebooks and scripts
+Notebooks are good for exploring data. Once you need the same code in a second place, move it into a function in the \`src/\` folder and import it from there.
+
+Before you share a notebook, restart it and run all cells from top to bottom. Many notebooks fail this test, because the cells were run in a different order while the author was working.
+@try
+You open a project after four months, and the notebook no longer runs. What is the most likely reason?
+- The data was deleted :: This can happen, but it is less common.
++ A library was updated in the meantime :: A newer version of a library can behave differently. If you recorded the versions, you can install the old ones again.
+- Python forgot your variables :: Python never keeps variables after you close a notebook. This is not a problem if the notebook runs from top to bottom.
 @play git
-You change a file in a project. Git moves that change along in steps: you pick it, you save it, and you send it to GitHub.
-? You edit a file and run \`git commit\`. Tonight your laptop dies. Is the change safe?
-- Yes, that's what commit is for :: Commit saves a version, but on your laptop. It died too.
-+ No, it was only saved on the laptop :: Commit writes to your own disk. The change is safe once it's pushed.
-- Yes, if I'd added it first :: Adding only picks what goes into the next commit. All of it is still on the laptop.
-= Edit a file and commit it :: saved>=1
-= Get it to GitHub :: pushed>=1
-> Three words, three different things. Add picks the change, commit saves it on your laptop, push puts a copy somewhere else. At the end of the day, push.
+This figure shows where a change to a file can be. It starts in your folder, and each Git command moves it one box to the right. The green dots are your changes.
+? You edit a file and run \`git commit\`. Later that day your laptop breaks and cannot be repaired. Can you still get the change back?
+- Yes, because commit saves it :: Commit does save the change, but only on your laptop.
++ No, because it was only saved on the laptop :: \`git commit\` saves a version on your own computer. The change is only on GitHub after you run \`git push\`.
+- Yes, if I ran \`git add\` first :: \`git add\` only chooses what goes into the next commit. The change is still on your laptop.
+= Press “Edit a file”, then “git add”, then “git commit”. Watch where the dot goes. :: saved>=1
+= Press “git push” to copy the change to GitHub. :: pushed>=1
+> \`git add\` chooses a change, \`git commit\` saves it on your computer, and \`git push\` copies it to GitHub. If you push at the end of each day, you will not lose work when something happens to your computer.
 @watch
 - HVsySz-h9r4 | Git Tutorial for Beginners: Command-Line Fundamentals | Corey Schafer | 30
 - AD-3nVI3-_U | How to Deploy a Static Website to GitHub Pages - Free Hosting Tutorial | Corey Schafer | 23
@@ -64,29 +72,29 @@ You change a file in a project. Git moves that change along in steps: you pick i
 - uv, getting started | https://docs.astral.sh/uv/getting-started/
 - Pro Git, a free book | https://git-scm.com/book/en/v2
 - GitHub Pages, quick start | https://docs.github.com/en/pages/quickstart
-@todo A public repo with its first commit
-You'll fill this repo as you go, and the capstone goes in it too.
+@todo Create a public repository and make your first commit
+You will add to this repository during the course, and your capstone project will go in it too.
 
-1. Install uv, then run \`uv init my-data-science\` and open the folder.
-2. Add \`data/\` and \`.env\` to \`.gitignore\`.
-3. Write a README with three lines: what this is, how to run it, what's inside.
-4. Make a notebook that loads any small CSV and draws one chart.
-5. Commit in three steps, not one: the setup, the notebook, the README.
-6. Create an empty public repo on GitHub, push, then turn on Pages under Settings, Pages.
-7. Clone it into a new folder and run it from there. If that works, it works for everyone.
+1. Install uv, run \`uv init my-data-science\` and open the new folder.
+2. Create a \`.gitignore\` file with \`data/\` and \`.env\` in it.
+3. Write a README with three lines: what the project is, how to run it and what the folders contain.
+4. Create a notebook that loads a small CSV file and draws one chart.
+5. Make three separate commits: one for the setup, one for the notebook and one for the README.
+6. Create an empty public repository on GitHub and push your work to it. Then turn on GitHub Pages under Settings, Pages.
+7. Clone the repository into a new folder and run it there. If it works, other people can run it too.
 @quiz
-? You pushed an API key by accident and deleted it in the next commit. Are you safe?
+? You pushed an API key by accident and deleted it in the next commit. Is the key safe now?
 - Yes, it's gone from the file
 + No, it's still in the history, so cancel the key
 - Yes, if the repo has few stars
 - Only if you rename the repo
-> Git keeps every earlier version, and anyone who can see the repo can open them. Cancelling the key is the only fix that surely works.
+> Git keeps every earlier version, and anyone who can see the repository can open them. You have to cancel the key and create a new one.
 ? What belongs in git?
 - The 2 GB raw file
 - Your \`.env\` file
 + The code, the README and the list of library versions
 - The environment folder
-> Git is for what you write. Big data, secrets and installed libraries stay out, and the version list lets anyone rebuild the rest.
+> Git is made for the files you write yourself. Large data, passwords and installed libraries should stay out. With the list of versions, others can install the same libraries.
 ? What does \`git commit\` do that \`git push\` doesn't?
 + Saves a snapshot on your own computer
 - Sends your work to GitHub
@@ -98,14 +106,14 @@ You'll fill this repo as you go, and the capstone goes in it too.
 + Whether it runs top to bottom after a restart, with the same library versions
 - Whether they have a faster computer
 - The chart colours
-> Cells run out of order and different library versions cause most of these failures. Restart and run all shows the first, a version list settles the second.
+> Most of these problems come from cells that were run in a different order or from different library versions. Restart the notebook and run all cells, and compare the versions.
 ? When should a cell become a function in \`src/\`?
 - Never
 - At the end of the project
 + The second time you need it
 - When it's longer than ten lines
-> Copying a cell a second time means two places to fix the next bug. One function keeps a single version, and you can test it.
+> If you copy a cell, you have to correct every later error in two places. A function exists only once, and you can test it.
 @back
-A classmate emails you files called \`final_v2_REAL.ipynb\`. Persuade them to use git, in three sentences.
-> Git keeps every version under one file name, with a note saying what changed and why. You can go back to any of them, try something risky without fear, and see exactly what I changed when we work together. And if your laptop dies, everything's on GitHub.
+A classmate sends you files with names like \`final_v2_REAL.ipynb\`. Explain in three sentences why they should use Git instead.
+> With Git you keep one file name, and every version is saved with a note about what changed. You can go back to any earlier version, so it is safe to try things out. If you push to GitHub, there is also a copy online in case your laptop breaks.
 `);

@@ -2,26 +2,28 @@
 (function () {
   const D = COURSE.dirs, L = (t) => parseCourse.mod(parseCourse.raw(t));
 
-D.fin = { id: 'fin', title: 'Finance and energy markets', match: 'DATA 609, 610', covers: 'Risk, option pricing, backtests that don’t cheat, power prices',
-  intro: `Markets are where forecasting gets marked every day. The methods aren’t harder than what you’ve done. The discipline is: most published trading results disappear once you stop peeking at the future and start paying costs. Calgary adds its own twist, a power market where the price can go from \uE00030 to \uE000999 in an hour. This is about method, not advice on what to buy.`,
+D.fin = { id: 'fin', title: 'Finance and energy markets', match: 'DATA 609, 610', covers: 'Risk, option prices, backtests and electricity prices',
+  intro: `In this specialization you apply forecasting to financial markets and to Alberta’s electricity market, where the price can increase from \uE00030 to \uE000999 within an hour. You learn how to measure risk, how options are priced and how to test a trading rule without fooling yourself. The lessons explain methods and do not give investment advice.`,
   mods: [L(String.raw`
 fin:1 | Returns and risk
 @idea
-Prices wander, so nobody models them directly. Work with **returns**, the percentage change from one period to the next. Log returns, $r_t = \ln(P_t/P_{t-1})$, add up over time, which is handy.
+Prices are difficult to model directly, so analysts work with **returns**, the percentage change from one period to the next. Log returns, $r_t = \ln(P_t/P_{t-1})$, are practical because you can add them up over time.
 
-Three facts hold in nearly every market, and each breaks a textbook assumption:
+Three patterns appear in almost every market, and each contradicts a common assumption:
 
-- **Fat tails.** Days that a bell curve calls once-in-a-century come every few years.
-- **Volatility clusters.** Wild days follow wild days, so tomorrow's risk is partly predictable even when tomorrow's direction isn't.
-- **Correlations rise in a crash.** Things that seemed unrelated fall together, right when you were counting on them not to.
+- **Fat tails.** Extreme days are much more frequent than a normal distribution predicts.
+- **Volatility clustering.** Days with large changes follow each other. You can therefore predict the risk of the next day to some degree, even if you cannot predict the direction.
+- **Correlations increase in a crisis.** Assets that usually move independently fall at the same time.
 
-### Three ways to say how bad it could get
-- {{Value at risk::The loss you won't exceed on, say, 95% of days.}} (VaR): the loss you stay under on 95% of days. It says nothing about the other 5%.
-- {{Expected shortfall::The average loss on the days worse than the value at risk.}}: the average loss on those worst 5% of days. More honest.
-- {{Maximum drawdown::The largest fall from a peak to a later low.}}: the biggest drop from a peak. It's the one people feel.
+### Three ways to measure risk
+- {{Value at risk::The loss that is not exceeded on, for example, 95% of days.}} (VaR) is the loss that is not exceeded on 95% of days. It says nothing about the other 5%.
+- {{Expected shortfall::The average loss on the days that are worse than the value at risk.}} is the average loss on these worst 5% of days, so it contains more information.
+- {{Maximum drawdown::The largest decrease from a highest point to a later lowest point.}} is the largest decrease from a peak.
 
-### Spreading it out
-For weights $w$ and a covariance matrix $\Sigma$, a portfolio's variance is $w^T\Sigma w$. Mixing things that don't move together lowers risk without lowering average return. But $\Sigma$ is estimated from noisy data, and an optimizer will happily pile everything into the biggest estimation error. That's why "a bit of everything" is so hard to beat, and why people shrink $\Sigma$ the way you shrank small groups in 3.5.
+### Diversification
+For weights $w$ and a covariance matrix $\Sigma$, the variance of a portfolio is $w^T\Sigma w$. If you combine assets that do not move together, the risk becomes smaller, but the average return does not.
+
+The problem is that $\Sigma$ is only an estimate. A program that searches for the best portfolio often puts too much money into the asset with the largest estimation error. This is why simple, equal weights are hard to beat. To reduce the problem, you can move the estimates towards their average, as in lesson 3.5.
 @watch
 - 92WaNz9mPeY | Value At Risk (VAR) Models | MIT OpenCourseWare | 81
 - ywl3pq6yc54 | Portfolio Theory | MIT OpenCourseWare | 85
@@ -29,7 +31,8 @@ For weights $w$ and a covariance matrix $\Sigma$, a portfolio's variance is $w^T
 - QuantEcon lectures | https://quantecon.org/lectures/
 - MIT 18.S096, all lectures | https://www.youtube.com/playlist?list=PLUl4u3cNGP63ctJIEC1UnZ0btsphnnoHR
 @code numpy
-### Three measures of pain
+### Calculate three measures of risk
+Calculate the value at risk, the expected shortfall and the maximum drawdown from a list of daily returns.
 --- start
 import numpy as np
 rng = np.random.default_rng(4)
@@ -89,34 +92,35 @@ print(f"VaR {value_at_risk(returns):.2%}, shortfall {expected_shortfall(returns)
 - Other assets are illegal
 > An optimizer treats estimates as facts and piles into the luckiest one. Limit each weight, or pull the estimates towards the average.
 `), L(String.raw`
-fin:2 | What an option is worth
+fin:2 | The value of an option
 @idea
-A call option is the right, not the duty, to buy something at a fixed price (the strike, $K$) on a fixed date. If the price ends below $K$, you let it go and lose only what you paid.
+A call option gives you the right to buy something at a fixed price, the strike $K$, on a fixed date. You do not have to use it. If the market price is below $K$ on that date, you lose only what you paid for the option.
 
-The surprise in Black and Scholes' work is that its fair price doesn't depend on whether you think the asset will rise. You can copy the option's pay-off by holding a changing amount of the asset, so its price must equal the cost of the copy:
+Black and Scholes found a formula for its fair price. The price does not depend on whether you expect the asset to go up. You can get the same payout by holding a changing amount of the asset itself, so the option must cost the same:
 
 $$C = S\,N(d_1) - Ke^{-rT}N(d_2), \qquad d_{1,2} = \frac{\ln(S/K) + (r \pm \sigma^2/2)T}{\sigma\sqrt T}$$
 
-$S$ is today's price, $T$ the time left in years, $r$ the interest rate, and $N$ the bell curve's cumulative chance. Everything is known except the volatility $\sigma$. So traders turn it round: from the price people pay, work out the volatility they must be expecting. That's {{implied volatility::The volatility that makes the formula's price equal the market's price.}}.
+$S$ is the current price, $T$ the remaining time in years, $r$ the interest rate and $N$ the cumulative normal distribution. The only unknown value is the volatility $\sigma$, which measures how strongly the price changes.
 
-If the formula were right, implied volatility would be the same for every strike. It isn't. It's higher far from today's price, because markets know about fat tails and the formula doesn't.
+In practice, the formula is often used the other way round. You take the price at which the option is traded and calculate the volatility that fits it. This is called the {{implied volatility::The volatility for which the formula gives the market price of the option.}}. If the formula were completely correct, it would be the same for every strike. In reality it is higher for strikes far from the current price, because the market expects extreme changes more often than the formula does.
 
-When there's no formula, simulate: draw thousands of price paths, average the pay-off, discount it. That's Monte Carlo pricing, and its error shrinks with $\sqrt n$, like everything in module 1.4.
+If there is no formula for an option, you can use a simulation. You simulate thousands of price paths, calculate the average payout and discount it to today. This is called Monte Carlo pricing. Its error decreases with $\sqrt n$, as in lesson 1.4.
 @play option
-An option is the right to buy a share for \$100 later. If the price is higher then, you gain. If it's lower, you let it go.
-? The share price starts to jump about more. What happens to the value of the option?
-- It falls, because there's more risk :: More risk of a fall doesn't hurt you. Your loss stops at zero.
-+ It rises :: Bigger jumps up earn more, and bigger jumps down cost nothing extra.
-- Nothing, the price today is the same :: Today's price is the same, but what may happen until then isn't.
-= Make the price very jumpy: 80% or more :: s1>=0.8
-= Take away all the time, and nearly all the jumps :: s1<=0.1 & s2<=0
-> The dashed line is what the option is worth on the last day. The gap between the lines is the price of not knowing yet. Less time and fewer jumps make it close.
+An option gives you the right to buy a share for \$100 later. The sliders set the volatility, which is how strongly the price of the share changes, and the remaining time. The curve shows how much the option is worth today for each share price.
+? The volatility increases, but the current share price stays the same. What happens to the value of the option?
+- It decreases, because there is more risk :: A larger loss of the share does not affect you, because you can lose only what you paid for the option.
++ It increases :: Large increases bring you more, and large decreases do not cost you more.
+- It stays the same, because the share price is the same :: The current price is the same, but the possible prices in the future are not.
+= Set the volatility to 80% or more. :: s1>=0.8
+= Set the remaining time to zero and the volatility to a low value. :: s1<=0.1 & s2<=0
+> The dashed line shows what the option is worth on its last day. The difference between the two lines is the value of the remaining uncertainty. It becomes smaller when there is less time or less volatility.
 @watch
 - TnS8kI_KuJc | Black-Scholes Formula, Risk-neutral Valuation | MIT OpenCourseWare | 50
 @read
 - Black–Scholes and Monte Carlo, QuantEcon | https://python.quantecon.org/
 @code
-### Price it, then turn it round
+### Option price and implied volatility
+Write the Black–Scholes formula for a call option. Then write a function that finds the volatility for a given price.
 --- start
 import math
 
@@ -185,25 +189,25 @@ print(f"price {p:.3f}, implied volatility {implied(p, 100, 105, 0.5, 0.04):.3f}"
 - Volatility will be 24%
 > People pay extra for insurance against a crash. The bell curve in the formula calls such falls almost impossible, so the extra shows up as higher volatility.
 `), L(String.raw`
-fin:3 | Backtests that don't cheat, and power prices
+fin:3 | Fair backtests and electricity prices
 @idea
-A backtest asks: if I'd followed this rule in the past, what would have happened? Most answers are wrong in the same direction, too good. The usual reasons:
+A backtest shows what would have happened if you had followed a trading rule in the past. Most backtests look better than reality, for one of these reasons:
 
-1. **Seeing the future.** A signal computed from today's closing price can't be traded at today's closing price.
-2. **No costs.** Fees, the gap between buying and selling prices, and your own effect on the price. A rule that trades daily can lose 10% a year to them.
-3. **Survivors only.** Testing on today's list of companies skips the ones that went bankrupt.
-4. **Many tries.** Test 200 rules and the best will look brilliant by luck. Write down how many you tried and judge the winner against that.
+1. **Information from the future.** If your signal uses today's closing price, you cannot buy at this price any more.
+2. **Missing costs.** Fees and the difference between the buying and the selling price reduce the profit. For a rule that trades every day, this can be 10% per year.
+3. **Survivorship bias.** If you use today's list of companies, those that went bankrupt are missing.
+4. **Many attempts.** If you test 200 rules, the best one looks very good by chance. Record how many rules you have tested.
 
-Then hold back the last stretch, look at it once, and believe that number.
+Keep the last part of the data separate and use it only once, at the end.
 
-### Alberta's power price
-Electricity can't be stored cheaply, so supply must match demand every second. In Alberta, generators bid, and the last one needed sets the price for everyone, each hour. The price has a floor of \$0 and a cap of \$999.99 per megawatt hour. Most hours are dull. A few very cold evenings with no wind make up a large share of the year's money.
+### Alberta's electricity price
+Electricity is difficult to store, so production and demand have to match at every moment. In Alberta, power plants offer their electricity at a price. The most expensive plant that is still needed sets the price for all, in each hour. The price can be between \$0 and \$999.99 per megawatt-hour. In most hours it is low, and a few very cold evenings without wind are responsible for a large share of the money in a year.
 
-The rules are about to change. A new market design comes in from mid-2027, with a higher cap, among other things. A model trained on the old rules won't know. It's the kind of drift you can read about in the newspaper, so do.
+The rules will change. A new market design will begin in mid-2027, with a higher maximum price and other changes. A model that was trained with the old rules will then no longer be reliable.
 
-So the average miss is a poor score here. Ask instead: how well do you rank the hours most likely to spike? What would a warning be worth to a factory that could shut down for two hours? It's lesson 4.4 again, with bigger numbers.
+Because most hours are easy to predict, the average error is not a useful measure here. It is better to ask how well your model finds the hours with very high prices, and how much a warning would be worth, for example to a factory that can stop for two hours. Lesson 4.4 explains how to calculate this.
 
-The drivers are known a day ahead, roughly: temperature, wind, hour, weekday, plants out for repair. What's not known is how others will bid.
+Some of the factors are known one day in advance: the approximate temperature and wind, the hour, the day of the week and which plants are being repaired. The offers of the other companies are not known.
 @watch
 - nmehlS-8b3Y | Commodity Models | MIT OpenCourseWare | 81
 @read
@@ -211,8 +215,8 @@ The drivers are known a day ahead, roughly: temperature, wind, hour, weekday, pl
 - The new market rules, AESO | https://www.aeso.ca/rem
 - The probability of backtest overfitting, the paper | https://www.davidhbailey.com/dhbpapers/backtest-prob.pdf
 @code numpy
-### Take the cheating out
-This rule "makes" a fortune on pure noise. It holds the asset on days when the price closed above its 10-day average, and it uses the same day's close to decide. Fix the timing, then charge 0.1% each time the position changes.
+### Correct a backtest
+This rule seems to make a large profit, although the prices are random. It holds the asset on days on which the closing price is above the average of 10 days, but it uses the closing price of the same day for the decision. Correct the timing, and then subtract 0.1% each time the position changes.
 --- start
 import numpy as np
 rng = np.random.default_rng(0)
@@ -271,51 +275,57 @@ print(f"cheating: {cheating():.0%} a year. Honest: {honest():.0%} a year")
 - Nothing
 > It's called survivorship bias. Use the list as it stood on each date, including companies that later went under.
 `)],
-  project: { t: 'Which hours will spike?', body: String.raw`Predict, a day ahead, which hours Alberta's power price will go above \$300. About eight hours of work.
+  project: { t: 'Predict hours with very high prices', body: String.raw`Predict one day in advance in which hours Alberta's electricity price will be above \$300.
 
 1. Get hourly prices and demand from the [AESO's data page](https://www.aeso.ca/market/market-and-system-reporting/data-requests/), and hourly weather for Calgary and Edmonton from [Environment Canada](https://climate.weather.gc.ca/historical_data/search_historic_data_e.html).
-2. Write down what's known at noon the day before, and use nothing else.
-3. Baseline: the same hour yesterday, and the share of spikes for each hour and month.
-4. Train a boosted model. Test it by walking forward, one month at a time, over two years.
-5. Score it as a list: if you warn about the 100 riskiest hours a year, how many real spikes do you catch?
-6. Put a price on it. A factory uses 5 MW and can stop for an hour at a cost of \$800. What does your list save it in a year, false alarms included?
+2. Write down what is known at noon on the day before, and use only this information.
+3. Create two baselines: the same hour on the day before, and the usual share of high prices for each hour and month.
+4. Train a model with boosted trees. Test it month by month over two years, moving forward in time.
+5. Suppose you warn about the 100 hours per year with the highest risk. Calculate how many of the really expensive hours you find.
+6. Calculate the value of the warnings. A factory uses 5 MW and can stop for one hour at a cost of \$800. How much would it save in a year with your warnings, including the false alarms?
 
-**Hand in:** one chart of hours warned against spikes caught, the yearly saving, and a paragraph on the week it failed worst.`.replace(/\\\$/g, '\uE000') } };
+**Result:** a chart that shows the number of warnings and the number of high prices found, the saving per year, and a paragraph about the week with the worst predictions.`.replace(/\\\$/g, '\uE000') } };
 
 D.biz = { id: 'biz', title: 'Business analytics', match: 'DATA 611–614', covers: 'Optimization, simulation, decisions, customer value',
-  intro: `Prediction says what will happen. This direction is about the next step: what to do, with limited money, people and time. It’s where a data scientist stops reporting and starts recommending.`,
+  intro: `A prediction tells you what will probably happen. In this specialization you learn how to use it to decide what to do when money, people and time are limited. The topics are optimization, simulation and the value of customers.`,
   mods: [L(String.raw`
-biz:1 | Optimization: the best plan you can afford
+biz:1 | Optimization
 @idea
-Every planning problem has three parts. **Decisions**: the numbers you control. A **goal**: the thing to make as large or small as possible. **Limits**: what you can't exceed. If goal and limits are all weighted sums, it's a {{linear program::A problem whose goal and limits are weighted sums of the decisions. Computers solve ones with millions of decisions.}}, and it can be solved exactly, at almost any size:
+Every planning problem has three parts:
+
+- **Decisions**: the numbers you can choose.
+- **Goal**: what you want to make as large or as small as possible.
+- **Constraints**: limits that you must not exceed.
+
+If the goal and the constraints are weighted sums of the decisions, the problem is a {{linear program::A problem in which the goal and the constraints are weighted sums of the decisions. Computers can solve such problems with millions of decisions.}}. It can be solved exactly:
 
 $$\max_x\; c^Tx \quad \text{subject to} \quad Ax \le b,\; x \ge 0$$
 
-The best plan always sits at a corner, where limits meet. That's why it often looks extreme: all of this, none of that.
+The best solution is always at a corner, where several constraints meet. For this reason, it often looks extreme, with a lot of one thing and nothing of another.
 
-### The number managers want most
-Solve it, then ask: what would one more hour of labour be worth? The answer is the {{shadow price::How much the goal would improve if a limit were relaxed by one unit.}}. If an extra hour is worth \$18 and overtime costs \$25, don't. If a limit isn't binding, its shadow price is zero, and buying more of it is a waste. This is often more useful than the plan itself.
+### Shadow prices
+After you have solved the problem, you can ask how much one more hour of work would be worth. This is the {{shadow price::How much the goal would improve if a constraint were relaxed by one unit.}} of the constraint. If one more hour is worth \$18 but overtime costs \$25, overtime is not worth it. If you do not use all of a resource, its shadow price is zero. This information is often more useful to managers than the plan itself.
 
-### Whole numbers and yes/no
-You can't open 2.4 warehouses. Whole-number problems are much harder, but good solvers handle surprisingly large ones. Yes/no decisions let you say things like "if we open this site, pay its rent" or "at most three of these".
+### Whole numbers and yes-or-no decisions
+You cannot open 2.4 warehouses. Problems with whole numbers are much harder to solve, but modern programs can handle large ones. With yes-or-no decisions, you can express rules such as "if we open this location, we have to pay its rent" or "no more than three of these".
 
-### Where it goes wrong
-The solver believes every number you give it. If demand is a guess, test the plan against other guesses. A plan that's 2% worse on paper and holds up in ten scenarios beats the perfect plan for one.
+### Uncertain numbers
+The program treats all your numbers as exact. If the demand is only an estimate, test the plan with other values too. A plan that is slightly worse on paper but works in many situations is better than one that only works if every estimate is correct.
 @play lp
-A workshop makes tables and chairs with limited hours and boards. The best plan right now: about 7 tables and 53 chairs, with a profit of \$30 on a chair.
-? Now a chair earns \$35. How does the best plan change?
-+ Not at all :: You earn more, but the best plan stays exactly where it is.
-- A few more chairs :: You'd expect it, but the plan can't move a little. It sits on a corner.
-- Only chairs from now on :: Not yet. That takes a much bigger change.
-= Raise the profit on a chair until the plan jumps :: n1<=0
-= Lower it until there are no chairs :: n2<=0
-> The best plan is always at a corner, and it stays there until it jumps to the next one. So a manager doesn't need exact profits. They need to know how far they can be off before the plan changes.
+A workshop makes tables and chairs and has a limited number of working hours and wooden boards. The shaded area shows all plans that are possible, and the large dot is the plan with the highest profit. At the moment, this is about 7 tables and 53 chairs, with a profit of \$30 per chair.
+? The profit per chair increases to \$35. How does the best plan change?
++ It does not change :: You earn more, but the best plan stays the same.
+- It contains a few more chairs :: The plan cannot change by a small amount, because the best plan is always at a corner of the area.
+- It contains only chairs :: This happens only after a much larger increase.
+= Increase the profit per chair until the plan contains no tables. :: n1<=0
+= Decrease the profit per chair until the plan contains no chairs. :: n2<=0
+> The best plan stays at one corner until the profit has changed enough, and then it jumps to the next one. A manager therefore does not need to know the exact profits. It is more important to know how much they may change before the plan changes.
 @read
 - Hands-On Mathematical Optimization with Python | https://mobook.github.io/MO-book/intro.html
 - Linear programming with SciPy | https://docs.scipy.org/doc/scipy/tutorial/optimize.html
 @code scipy
-### Plan a shift, then price an hour
-Crews can fix potholes (2 hours, value 5), trim trees (3 hours, value 8) or clear graffiti (1 hour, value 2). You have 120 hours, at most 40 potholes, 25 trees and 50 graffiti jobs. Find the best plan and what one more hour is worth.
+### Plan a week and calculate the value of an hour
+The city’s teams can repair potholes (2 hours, value 5), trim trees (3 hours, value 8) or remove graffiti (1 hour, value 2). There are 120 hours and at most 40 potholes, 25 trees and 50 graffiti jobs. Find the best plan and calculate how much one more hour is worth.
 --- start
 from scipy.optimize import linprog
 value = [5, 8, 2]
@@ -362,7 +372,7 @@ print("potholes, trees, graffiti:", plan.round(1), "value", round(v, 1), "| one 
 - Space can't be bought
 > A shadow price is what one more unit would add. If there's space left over, one more unit adds nothing.
 ? Your optimal plan drops to 60% of its value when demand is 5% lower. What do you do?
-- Ship it anyway
+- Introduce the new version anyway
 - Round the numbers
 + Look for a plan that's slightly worse on paper and holds up in more scenarios
 - Use a bigger computer
@@ -374,31 +384,31 @@ print("potholes, trees, graffiti:", plan.round(1), "value", round(v, 1), "| one 
 - A penalty in the title
 > Each decision is 0 or 1, so a sum of at most 1 allows one site or neither. Numbers between 0 and 100 would allow half a site.
 `), L(String.raw`
-biz:2 | Simulation and decisions under doubt
+biz:2 | Simulation and uncertain decisions
 @idea
-Some systems have no formula: a clinic where patients arrive in bunches, a store that reorders on Fridays. So build a small copy, run it ten thousand times, and look at the spread of what happens.
+For some systems there is no formula, for example for a clinic where patients arrive irregularly. In this case you can write a small simulation, run it ten thousand times and look at how the results vary.
 
-### Averages mislead
-Put the average into a plan and you don't get the average result. If demand averages 100 and you stock 100, you'll run out half the time and never make it up on the slow days. Sam Savage calls it the flaw of averages. Simulate the whole spread instead.
+### Why averages can be misleading
+If you plan with the average, you do not get the average result. Suppose the average demand is 100 and you keep 100 items in stock. On about half of the days you will have too few, and on the other days you cannot make up for this. Simulate the whole range of possible demands instead.
 
-### One classic with a neat answer
-How much bread to bake? Too much is wasted, at a cost of $c_o$ each. Too little loses a sale, at $c_u$ each. The best amount covers demand with probability
+### The newsvendor problem
+How much bread should a bakery bake? If it bakes too much, each loaf that is left over costs $c_o$. If it bakes too little, each lost sale costs $c_u$. The best amount covers the demand with a probability of
 
 $$\frac{c_u}{c_u + c_o}$$
 
-If a lost sale costs three times as much as a wasted loaf, stock enough for 75% of days. It's the cheapest cut-off from 4.4 wearing an apron.
+For example, if a lost sale costs three times as much as a loaf that is thrown away, the bakery should bake enough for 75% of the days. This is the same calculation as the best cut-off in lesson 4.4.
 
 ### Queues
-As a server gets close to fully busy, waiting doesn't grow steadily. It explodes. With random arrivals and service, the average number waiting is about $\rho^2/(1-\rho)$, where $\rho$ is the share of time busy: 3.2 people at 80%, 18 at 95%. So planning staff to be "fully used" is planning for a line out the door.
+When the staff of a service desk become busier, the waiting time increases slowly at first and then very quickly. If people arrive at random, the average number of people waiting is about $\rho^2/(1-\rho)$, where $\rho$ is the share of time in which the staff are busy. This is 3.2 people at 80% and 18 people at 95%. If the staff are always fully busy, there will be long queues.
 
-### What information is worth
-Before paying for a survey, ask what you'd do differently if it said A or B. If the answer is "the same thing", it's worth nothing. If not, its value is how much better your average result gets.
+### The value of information
+Before you pay for a survey, ask what you would do with each possible result. If you would do the same in every case, the survey has no value. Otherwise, its value is the average improvement of your result.
 @read
 - Hands-On Mathematical Optimization, on uncertainty | https://mobook.github.io/MO-book/intro.html
 - SimPy, simulating queues and processes in Python | https://simpy.readthedocs.io/en/latest/
 @code numpy
-### How much to bake
-Demand is 100 loaves on average, with a spread of 25. A loaf costs \$2 and sells for \$8. Unsold bread is thrown away. Find the best amount by simulation, then check it against the rule.
+### Find the best number of loaves
+The average demand is 100 loaves, with a standard deviation of 25. A loaf costs \$2 and is sold for \$8. Bread that is not sold is thrown away. Find the best number with a simulation, and compare it with the formula.
 --- start
 import numpy as np
 rng = np.random.default_rng(0)
@@ -454,32 +464,32 @@ print("bake", best_amount(), "| the rule says", round(float(np.quantile(demand, 
 - Half
 > Information is worth what it changes. If the decision stays the same whatever you learn, it's worth nothing.
 `), L(String.raw`
-biz:3 | Customers: who they are and what they're worth
+biz:3 | The value of customers
 @idea
-### Lifetime value
-A customer who brings in margin $m$ each month and stays with probability $r$ from one month to the next is worth, with a monthly discount rate $d$,
+### Customer lifetime value
+Suppose a customer brings a profit of $m$ per month and stays from one month to the next with probability $r$. With a monthly discount rate $d$, this customer is worth
 
 $$\text{value} = \sum_{t=0}^\infty m\left(\frac{r}{1+d}\right)^t = m\,\frac{1+d}{1+d-r}$$
 
-Watch what retention does. At \$20 a month and no discounting, 90% retention gives \$200 and 95% gives \$400. Five points double the value. That's why keeping people usually beats finding new ones.
+With a profit of \$20 per month and no discount rate, the value is \$200 if 90% of the customers stay each month and \$400 if 95% stay. An increase of five percentage points doubles the value. This is why it is often more profitable to keep customers than to find new ones.
 
-Real customers aren't all alike. New ones leave fast, and the ones who stay, stay. If you use one average rate, you'll undervalue your loyal customers and overvalue last week's.
+Customers are not all alike. New customers leave more often than those who have been there for a long time. If you use one average rate for all, the value of loyal customers is too low and that of new customers too high.
 
-### Churn models, and the question they miss
-Predicting who will leave is module 4.3. But the person most likely to leave may be beyond saving, and the person least likely to leave would've stayed without your discount. What you want is **who will stay because of the offer**. That's {{uplift::The difference an action makes for one person: their chance of buying with it, minus their chance without it.}}, a causal question, and it needs an experiment: send the offer to a random half, then model the difference between the halves.
+### Which customers should get an offer?
+With the methods from lesson 4.3 you can predict who will leave. But some of these people will leave in any case, and others would stay without an offer. You want to find the people who stay *because of* the offer. This difference is called {{uplift::The difference that an action makes for one person: the probability of buying with it minus the probability without it.}}. To measure it, you need an experiment in which a random half of the customers gets the offer.
 
-| | Buys if contacted | Doesn't if contacted |
-| **Buys if left alone** | Sure thing: save your money | Sleeping dog: leave alone |
-| **Doesn't if left alone** | Persuadable: this is who you want | Lost cause |
+| | Buys with the offer | Does not buy with the offer |
+| **Buys without the offer** | No offer needed | The offer has a negative effect |
+| **Does not buy without the offer** | The offer works, so contact these people | The offer has no effect |
 
-### Segments people can use
-Recency, frequency and money spent, each cut in three, still beats most fancy clustering, because everyone in the building understands it. Start there.
+### Simple customer groups
+A simple and useful method is to divide customers by three characteristics: when they last bought something, how often they buy and how much they spend. Divide each into three levels. Everyone in the company understands these groups, so begin with them before you use clustering.
 @read
 - The Effect, a free book, chapter 16 on finding who responds | https://theeffectbook.net/
 - Uplift modelling, scikit-uplift user guide | https://www.uplift-modeling.com/en/latest/user_guide/index.html
 @code numpy
-### Who should get the offer?
-A random half got a \$10 offer. Work out the uplift per segment, and which segments are worth contacting when a sale earns \$40.
+### Calculate the uplift
+A random half of the customers got an offer worth \$10. Calculate the uplift for each group. Then find the groups that are worth contacting if a sale brings a profit of \$40.
 --- start
 import numpy as np
 rng = np.random.default_rng(2)
@@ -545,53 +555,54 @@ print("contact:", [s for s in without if gain_per_person(s) > 0])
 - A neural network
 > Uplift is the difference between being contacted and not. Without people left alone at random, there's nothing to compare with.
 `)],
-  project: { t: 'Where should Calgary’s crews go next week?', body: `Turn a forecast into a plan. About eight hours.
+  project: { t: 'Plan next week’s work for the city', body: `In this project you turn a forecast into a plan.
 
 1. From the 311 data, forecast next week’s requests for five kinds of work (potholes, trees, graffiti, long grass, missed pickups) in each of the city’s eight sectors.
-2. Make up reasonable numbers for hours per job and the value of finishing each kind on time. Write them in one table at the top, so anyone can argue with them.
-3. Set up a linear program: which crew works in which sector each day, with limits on hours, travel and skills.
-4. Read the shadow prices. Which crew would you hire next, and what would you pay?
-5. Now replace each forecast with 500 random draws from its range. How often does the plan fall apart? Change it until it holds up in 90% of them.
+2. Choose reasonable numbers for the hours per job and the value of finishing each kind on time. Write them in a table at the beginning, so that others can check them.
+3. Write a linear program that decides which team works in which sector on each day, with constraints for hours, travel and skills.
+4. Look at the shadow prices. Decide which kind of team you would hire next and how much it may cost.
+5. Replace each forecast with 500 random values from its range, and count how often the plan fails. Change the plan until it works in 90% of the cases.
 
-**Hand in:** the plan as a table a supervisor could print, the value of one more crew, and one paragraph comparing the perfect plan with the sturdy one.` } };
+**Result:** the plan as a table, the value of one more team, and a paragraph that compares the first plan with the more reliable one.` } };
 
 D.hea = { id: 'hea', title: 'Health data', match: 'DATA 621–624', covers: 'Study design, survival analysis, clinical prediction',
-  intro: `Health data has consequences attached. The methods overlap with what you know. What’s new is time, missing people, and the duty to be clear about how wrong you could be. Everything here is about method, not medical advice.`,
+  intro: `In this specialization you learn how medical studies are designed, how to analyse the time until an event and what makes a prediction useful in a clinic. Many methods are familiar, but errors can have serious consequences here, so it is important to say how certain a result is. The lessons do not give medical advice.`,
   mods: [L(String.raw`
-hea:1 | Study design: where the answer is decided
+hea:1 | Study design
 @idea
-In health research, how the data was gathered settles more than how it's analysed.
+In health research, the way in which data is collected is often more important than the analysis.
 
 | Design | How it works | Main weakness |
-| Randomized trial | Chance decides who's treated | Costly, short, and people unlike your patients |
-| Cohort | Follow people forward, compare by exposure | Groups differ in other ways |
-| Case–control | Start from the sick, look back | Choosing fair controls, and memory |
-| Cross-section | One moment | No idea what came first |
+| Randomized trial | Chance decides who is treated | Expensive, short, and participants may be different from ordinary patients |
+| Cohort study | People are observed over time | The groups may differ in other ways |
+| Case–control study | People with and without the disease are compared, looking back | It is hard to find a fair comparison group, and people forget things |
+| Cross-sectional study | Everything is measured once | You don't know what happened first |
 
-### Say how big, not only whether
-Suppose 2% of untreated and 1% of treated people have a heart attack.
+### Relative and absolute effects
+Suppose that 2% of untreated people and 1% of treated people have a heart attack. You can describe this in different ways:
 
-- **Relative risk**: halved. It sounds enormous.
-- **Absolute difference**: one percentage point.
-- {{Number needed to treat::How many people must be treated for one of them to benefit. It's 1 divided by the absolute difference.}}: 1 ÷ 0.01 = 100 people treated for one to benefit.
+- **Relative risk**: the risk is only half as large.
+- **Absolute difference**: the risk decreases by one percentage point.
+- {{Number needed to treat::How many people have to be treated so that one of them benefits. It is 1 divided by the absolute difference.}}: 1 ÷ 0.01 = 100 people have to be treated so that one of them benefits.
 
-All three are true. Report the absolute one, always. Case–control studies can't give risks at all, only an odds ratio, which is close to the relative risk when the disease is rare.
+All three are correct, but the first one sounds much more impressive. Always report the absolute difference too. A case–control study cannot measure risks. It gives an odds ratio, which is close to the relative risk if the disease is rare.
 
-### Traps with names
-- **Immortal time.** "People who completed the 6-month program lived longer." They had to live 6 months to complete it.
-- **Healthy user.** People who take vitamins also exercise, sleep and see their doctor.
-- **Reverse cause.** Weight loss "causes" cancer, because undiagnosed cancer causes weight loss.
-- **Lead time.** Screening finds the disease two years earlier, so people "survive" two years longer without living a day more.
+### Common sources of error
+- **Immortal time bias.** "People who completed the six-month program lived longer." To complete it, they had to be alive for six months.
+- **Healthy user effect.** People who take vitamins often also do more exercise and see their doctor more regularly.
+- **Reverse causation.** Weight loss seems to cause cancer, but in fact an undetected cancer causes the weight loss.
+- **Lead time bias.** Screening detects a disease two years earlier. The time between diagnosis and death becomes two years longer, even if nobody lives longer.
 
-### A trick worth learning
-Before analysing records, write the trial you wish you could run: who could join, when treatment starts, what's compared, when follow-up begins. Then copy it as closely as the data lets you. It's called emulating a target trial, and it prevents most of the list above.
+### Target trial emulation
+Before you analyse existing records, describe the experiment you would like to run: who can take part, when the treatment begins, what is compared and when the observation starts. Then follow this plan as closely as the data allows. This prevents most of the errors above.
 @watch
 - gRkUhg9Wb-I | Causal Inference, Part 1 | MIT OpenCourseWare | 79
 @read
 - Causal Inference: What If, Hernán and Robins, a free book | https://miguelhernan.org/whatifbook
 - MIT 6.S897, all lectures | https://www.youtube.com/playlist?list=PLUl4u3cNGP60B0PQXVQyGNdCyCTDU1Q5j
 @code
-### One table, four answers
+### Calculate four measures from one table
+Calculate the relative risk, the absolute difference, the number needed to treat and the odds ratio for a treatment.
 --- start
 def effect(treated_ill, treated_total, control_ill, control_total):
     a, b = treated_ill / treated_total, control_ill / control_total
@@ -641,43 +652,46 @@ for name, row in {"common illness": (300, 1000, 400, 1000), "rare illness": (3, 
 - Treatment got worse
 > An earlier diagnosis makes the time after it longer, even if nobody lives a day more. Look at deaths in the whole population instead.
 `), L(String.raw`
-hea:2 | Survival: when, not only whether
+hea:2 | Survival analysis
 @idea
-You follow 200 patients for three years. Some have the event. Some are still fine when the study ends, or move away. For them you know only "at least this long". That's {{censoring::You know the event hadn't happened by a certain time, and nothing after that.}}. Drop them and you throw away the healthiest people. Count them as well for ever and you're too cheerful.
+Suppose you observe 200 patients for three years. Some have an event, such as a relapse. Others are still well at the end of the study, or they have moved away. For these patients you only know that they were well for at least a certain time. This is called {{censoring::You know that the event had not happened up to a certain time, but not what happened afterwards.}}.
 
-### Kaplan–Meier
-Walk through time. At each event, ask what share of those **still being watched** got through it, and multiply:
+You should not leave these patients out, because they are often the healthiest ones. You also cannot assume that they stay well forever. Survival analysis provides methods for this situation.
+
+### Kaplan–Meier curve
+At each event, you calculate which share of the people **who are still being observed** had no event, and you multiply these shares:
 
 $$\hat S(t) = \prod_{t_i \le t}\left(1 - \frac{d_i}{n_i}\right)$$
 
-$d_i$ is the number of events at time $t_i$ and $n_i$ the number still at risk just before. People who leave count in $n_i$ until they go. It draws a staircase. Compare two staircases with a log-rank test.
+$d_i$ is the number of events at time $t_i$, and $n_i$ is the number of people who were still being observed just before. People who leave the study are counted until they leave. The result is a curve in the form of steps. Two curves can be compared with the log-rank test.
 
 ### Cox regression
-To adjust for age, sex and treatment at once, model the {{hazard::The chance of the event in the next moment, for someone who has made it this far.}}:
+To consider several factors at once, such as age and treatment, you can model the {{hazard::The rate at which the event happens at a certain moment, among the people for whom it has not happened yet.}}:
 
 $$h(t\mid x) = h_0(t)\,e^{\beta x}$$
 
-$e^\beta$ is a hazard ratio. Of 0.7: at any moment, treated people have events at 70% of the rate of the others. It assumes that ratio is the same all the way through. Check it: if the two curves cross, it isn't.
+$e^\beta$ is called the hazard ratio. A value of 0.7 means that at any moment, events are 30% less frequent among treated people. The method assumes that this ratio stays the same over time. If the two survival curves cross, this is not the case.
 
-### The key assumption
-People who leave must be no more or less likely to have the event than people who stay. If the sickest stop turning up, every method here is wrong in the same hopeful direction.
+### The most important assumption
+All these methods assume that people who leave the study are similar to those who stay. If the sickest patients stop coming, the results look better than they are.
 
-The same tools work for "when will this customer leave?", "when will this pump fail?" and "how long until this 311 request is closed?"
+You can use the same methods for other questions, such as when a customer will leave, when a machine will break down or how long it takes to close a service request.
 @play km
-A study follows patients for 48 months. Some leave early while they're still well, and you don't know what happened to them later.
-? You throw those patients out. How does the treatment look?
-- Better than it is :: You've thrown out only people who were well.
-- The same, only with fewer patients :: Only if those who left were a random bunch. They were all still well.
-+ Worse than it is :: Everyone you threw out was still well when last seen.
-= Throw them out :: p1=1
-= Go back to the honest way :: p1=0
-> Thrown out, only 19% are still well after 24 months. The truth is 45%. Kaplan–Meier counts everyone for as long as they were seen, and ends up at 47%.
+A study observes patients for 48 months. Some of them leave the study while they are still well, so you don't know what happens to them later. The curve shows which share of the patients is still well. With the buttons you choose how to handle the patients who left.
+? You leave these patients out of the calculation. How does the treatment look then?
+- Better than it is :: The patients you left out were all still well, so the result cannot become better.
+- The same, only with fewer patients :: This would be true if they had been chosen at random. But all of them were still well.
++ Worse than it is :: All patients you left out were still well when they were last seen.
+= Select “Leave them out” and read the result after 24 months. :: p1=1
+= Select “Kaplan–Meier” and compare. :: p1=0
+> If you leave these patients out, only 19% are still well after 24 months. The true share is 45%. The Kaplan–Meier method counts each patient for as long as they were observed, and its result is 47%.
 @watch
 - wqI_z1yumzY | Risk Stratification, Part 2 | MIT OpenCourseWare | 80
 @read
 - lifelines, survival analysis in Python | https://lifelines.readthedocs.io/en/latest/Survival%20Analysis%20intro.html
 @code numpy
-### Build the staircase
+### Write the Kaplan–Meier method
+Write a function that calculates the share of people without an event at each point in time.
 --- start
 import numpy as np
 time = np.array([2, 3, 3, 5, 8, 8, 9, 12, 12, 15])
@@ -740,28 +754,28 @@ print("dropping the unfinished:", kaplan_meier(time[event == 1], event[event == 
 - Makes it smoother
 > The curve assumes that those who left were like those who stayed. If the sickest leave, the ones still watched are healthier.
 `), L(String.raw`
-hea:3 | Predictions a clinic could use
+hea:3 | Prediction models for clinics
 @idea
-There are thousands of published clinical prediction models. Few are used, and the reasons are mostly not about accuracy.
+Thousands of prediction models have been published in medicine, but only a few are used. The reason is usually not their accuracy.
 
-### What makes one useful
-1. **A decision hangs on it.** "Risk of sepsis" matters if someone will do something at 20%.
-2. **It's ready in time.** A model that uses tomorrow's lab result is a history lesson.
-3. **Its numbers can be trusted.** Doctors and patients act on "15%", so calibration matters more than ranking.
-4. **It's been checked elsewhere.** Another hospital has other patients, other machines and other habits of record-keeping. Expect it to get worse, and measure how much.
+### What makes a model useful in a clinic
+1. **It supports a decision.** A predicted risk is only useful if someone does something at a certain level, for example at 20%.
+2. **The information is available in time.** A model that needs tomorrow's lab result cannot help today.
+3. **Its probabilities are correct.** Doctors and patients rely on statements such as "15%", so calibration is more important than ranking.
+4. **It was tested in another hospital.** Other hospitals have different patients, devices and habits. Expect worse results there, and measure how much worse.
 
-### Records aren't measurements
-A lab test at 3 am is itself a sign that someone was worried. Models learn such habits, and they vanish when the habits change. A well-known pneumonia model learned that asthma *lowers* the risk of dying, because asthma patients went straight to intensive care. Acting on it would have sent them home.
+### Medical records are not neutral measurements
+If a lab test was ordered at 3 am, someone was probably worried about the patient. A model learns such habits, and it no longer works when they change. One well-known model for pneumonia learned that patients with asthma have a *lower* risk of dying. The real reason was that these patients were sent to intensive care immediately. If doctors had relied on the model, they would have treated them less.
 
-### Is acting on it better than not?
-{{Net benefit::True positives gained, minus false positives weighted by how much harm they do at the chosen risk level, per person.}} puts benefit and harm on one scale. At risk threshold $p_t$:
+### Does the model improve decisions?
+{{Net benefit::The number of true positives minus the number of false positives, weighted by the harm they cause at the chosen threshold, per person.}} combines benefit and harm in one number. For a risk threshold $p_t$ it is
 
 $$\text{net benefit} = \frac{TP}{n} - \frac{FP}{n}\cdot\frac{p_t}{1-p_t}$$
 
-Compare the model with two simple policies: treat everyone, and treat no one. If it doesn't beat both over the range of thresholds people use, it doesn't help, whatever its AUC.
+Compare the model with two simple strategies: treat everyone, and treat no one. If the model is not better than both, it does not help, even if its AUC is high.
 
-### Reporting
-Follow a checklist. TRIPOD+AI covers prediction models, and STROBE covers observational studies. They're good even as a way to plan, because they ask the questions reviewers will.
+### Reporting guidelines
+Use a checklist when you describe your work: TRIPOD+AI for prediction models and STROBE for observational studies. They are also useful for planning, because they contain the questions that reviewers will ask.
 @watch
 - _shuV1tJbTU | Risk Stratification, Part 1 | MIT OpenCourseWare | 73
 - MdUnh4PaGKw | Robustness to Dataset Shift | MIT OpenCourseWare | 75
@@ -769,7 +783,8 @@ Follow a checklist. TRIPOD+AI covers prediction models, and STROBE covers observ
 - TRIPOD+AI checklist | https://www.tripod-statement.org/
 - MIMIC-IV, hospital records for research, after a short course | https://physionet.org/content/mimiciv/
 @code numpy
-### Does the model help anyone?
+### Calculate the net benefit
+Compare the net benefit of a model with treating everyone and treating no one.
 --- start
 import numpy as np
 rng = np.random.default_rng(3)
@@ -824,48 +839,48 @@ for t in (0.05, 0.10, 0.20, 0.40):
 - The threshold is illegal
 > Net benefit weighs the cases found against the false alarms at your threshold. If treating everyone scores higher, the model isn't helping.
 `)],
-  project: { t: 'Who comes back within 30 days?', file: 'd-back-to-hospital.ipynb', body: `Build and honestly test a readmission model. About eight hours. The starter loads the data and sets up a fair test.
+  project: { t: 'Predict which patients return within 30 days', file: 'd-back-to-hospital.ipynb', body: `In this project you predict which patients have to return to the hospital within 30 days. The starter notebook loads the data and prepares a fair test.
 
-1. Use the public [Diabetes 130-US Hospitals](https://archive.ics.uci.edu/dataset/296/diabetes+130-us+hospitals+for+years+1999-2008) data: 100,000 stays, no login needed.
-2. Write the decision first. Suppose a nurse can phone 50 patients a week. Who should be on the list?
-3. Keep one stay per patient, or split by patient. Remove anyone who died or went to a hospice, and say why.
+1. Use the public [Diabetes 130-US Hospitals](https://archive.ics.uci.edu/dataset/296/diabetes+130-us+hospitals+for+years+1999-2008) data: 100,000 hospital stays, without registration.
+2. First describe the decision. Suppose a nurse can call 50 patients per week and needs a list of whom to call.
+3. Keep one stay per patient, or split the data by patient. Remove patients who died or went to a hospice, and explain why.
 4. Compare a logistic model on ten sensible columns with a boosted model on everything.
 5. Report calibration, net benefit at the threshold that gives 50 calls a week, and results by age group, sex and race.
-6. Fill in the TRIPOD+AI checklist. Leave blanks where you can’t answer. They’re the most useful part.
+6. Fill in the TRIPOD+AI checklist. If you cannot answer a question, leave it empty. This shows you what is still missing.
 
-**Hand in:** a two-page report in plain words, the calibration plot, and a list of what would have to be true before a hospital should try it.` } };
+**Result:** a two-page report in simple language, the calibration plot, and a list of conditions that must be met before a hospital could try the model.` } };
 
-D.spo = { id: 'spo', title: 'Sport analytics', match: 'Outside the program', covers: 'Event and tracking data, possession value, player ratings',
-  intro: `Sport is a lovely place to learn: the data is rich, the rules are fixed, and everyone in the room has an opinion you can test. The examples use football, because its open data is the best. The ideas carry over to cricket, hockey and basketball.`,
+D.spo = { id: 'spo', title: 'Sport analytics', match: 'Not in the program', covers: 'Event and tracking data, possession value, player ratings',
+  intro: `In this specialization you learn how to judge shots, passes, players and teams with data. The examples are from football, because it has the best public data. You can use the same methods for cricket, hockey and basketball.`,
   mods: [L(String.raw`
-spo:1 | Event data and shots
+spo:1 | Event data and expected goals
 @idea
-There are two kinds of data. **Event data** is a list of what happened on the ball: pass, shot, tackle, each with a place, a time and a player. **Tracking data** is where everyone was, 25 times a second. Event data is easier to get and tells you what was done. Tracking data shows what else was possible.
+There are two kinds of sports data. **Event data** is a list of what happened with the ball, such as passes and shots, each with its position, time and player. **Tracking data** contains the positions of all players 25 times per second. Event data is easier to get and shows what players did. Tracking data also shows which other options they had.
 
-### Say what one row is, again
-A match has about 3,000 events. A possession is a run of events by one team. A player's season is a row too. Most mistakes in sport analysis are comparisons between rows that shouldn't be compared: totals between a player with 3,000 minutes and one with 600. Work per 90 minutes, and pull small samples towards the average, as in 3.5.
+### Comparable rows
+A match has about 3,000 events. You can also summarize the data per possession, per match or per season. Many errors in sports analysis come from comparing things that are not comparable, such as the total goals of a player with 3,000 minutes and one with 600. Calculate values per 90 minutes, and move the values of players with little playing time towards the average, as in lesson 3.5.
 
 ### Expected goals
-How likely was that shot to go in, given where and how it was taken? Collect thousands of shots and fit a logistic regression on distance, the angle of goal in view, header or foot, and what came before. That number is {{expected goals::The chance that an average player scores from this shot. Added up over a match, it says how many goals the chances were worth.}}, xG.
+How likely was it that a certain shot would become a goal? To answer this, you collect thousands of shots and fit a logistic regression. The columns are the distance, the visible angle of the goal, whether it was a header and what happened before. The result is called {{expected goals::The probability that an average player scores from this shot. The sum over a match shows how many goals the chances were worth.}}, or xG.
 
-Its use isn't to say who deserved to win. Goals are rare and noisy, and xG settles down sooner, so it predicts next month's goals better than last month's goals do.
+Goals are rare and depend a lot on chance. Expected goals are more stable, so they predict a team's future goals better than its past goals do.
 
-### Watch who's in the sample
-Better teams take different shots. Defenders only shoot when it's easy. And a model fitted on men's top leagues will be off for a youth team. Say where your shots came from.
+### Which shots are in your data?
+Better teams get better chances, and defenders shoot only when it is easy. A model that was trained with men's top leagues will not be correct for a youth team. Always say where your shots come from.
 @play pitch
-Half a football pitch. You can shoot from anywhere on it, and a simple formula gives the chance of a goal.
+You see half of a football pitch. Select any point, and the figure shows the probability that a shot from there becomes a goal, calculated with a simple formula. With the buttons you can choose between a shot with the foot and a header.
 # 0 | 100 | 1 | 24 | 6 | {}% | about 24%
-? A shot from 11 metres, straight in front of the goal, in open play. What's the chance?
-= Find a place where the foot has about a 10% chance :: p1=0 & n1>=9 & n1<=11
-= Find one where a header has about a 10% chance :: p1=1 & n1>=9 & n1<=11
-> Lower than most people think, and it drops fast as you move away or to the side. That's why teams stopped shooting from far out once they saw the numbers. These come from a formula set by eye. In the project you fit a real one.
+? A player shoots from 11 metres, directly in front of the goal, during normal play. What is the probability of a goal?
+= Select “Foot” and find a position with a probability of about 10%. :: p1=0 & n1>=9 & n1<=11
+= Select “Header” and find a position with a probability of about 10%. :: p1=1 & n1>=9 & n1<=11
+> The probability is lower than most people expect, and it decreases quickly when the distance grows or the angle becomes smaller. This is why many teams now shoot less often from a long distance. The numbers here come from a simplified formula. In project 3 you can train a real model.
 @read
 - Soccermatics, a free course with code | https://soccermatics.readthedocs.io/en/latest/
 - StatsBomb open data | https://github.com/statsbomb/open-data
 - Cricsheet, ball-by-ball cricket data, free | https://cricsheet.org/
 @code numpy
 ### Distance and angle
-The pitch is 105 by 68 metres and the goal is 7.32 wide, centred at (105, 34). Work out the two numbers that matter most for any shot.
+The pitch is 105 by 68 metres. The goal is 7.32 metres wide, and its centre is at (105, 34). Calculate the distance and the angle for any shot.
 --- start
 import numpy as np
 GOAL = np.array([105.0, 34.0]); HALF = 7.32 / 2
@@ -903,7 +918,7 @@ for name, spot in {"penalty spot": (94, 34), "edge of the box": (88.5, 34), "tig
 ? A striker scored 9 goals from 4.5 xG over ten matches. What's the best guess for the next ten?
 - 9 goals
 + Somewhat above the xG of his chances, and well below 9
-- 0, he's used up his luck
+- 0, because he has been lucky so far
 - 4.5 exactly
 > Some of those extra goals were skill and many were luck. After ten matches, lean on the chances and add a little.
 ? A substitute has 3 goals in 90 minutes this season. Is he the league's best?
@@ -919,32 +934,32 @@ for name, spot in {"penalty spot": (94, 34), "edge of the box": (88.5, 34), "tig
 - Which foot was used
 > Event data records what was done with the ball. Tracking follows all 22 players, so you can see the choices that weren't taken.
 `), L(String.raw`
-spo:2 | What was that pass worth?
+spo:2 | The value of a pass
 @idea
-Shots are 1% of events. How do you value the pass before the pass before the shot? By asking how likely a goal was before it and after it.
+Only about 1% of all events are shots. To find out how valuable a pass was, you can compare the probability of a goal before and after it.
 
 ### Expected threat
-Cut the pitch into boxes. From past matches, count for each box:
+Divide the pitch into zones. For each zone, use past matches to count:
 
-- $s$: how often players shoot from there, and $g$: how often such shots go in
-- $m$: how often they move the ball instead, and $T$: where it ends up
+- $s$: how often players shoot from there, and $g$: how often these shots become goals
+- $m$: how often they move the ball instead, and $T$: to which zones
 
-The value of having the ball in a box is the chance of scoring now, plus the value of where you'd move it:
+The value of a zone is the probability of scoring directly plus the value of the zones to which the ball is moved:
 
 $$V = s\cdot g + m\cdot(T V)$$
 
-$V$ is on both sides. So start with zeros and apply the equation again and again. After one round, $V$ knows about shots. After two, about a pass and a shot. After five or so it stops changing. That's {{value iteration::Computing the value of being in each state by repeatedly adding the value of where you can go next.}}, the core of reinforcement learning, used on a football pitch.
+$V$ appears on both sides of the equation. You begin with zeros and apply the equation again and again until the values no longer change. After the first round, the values include only direct shots. After the second, they also include a pass followed by a shot. This method is called {{value iteration::Calculating the value of each state by repeatedly adding the value of the states that can be reached from it.}} and is also used in reinforcement learning.
 
-A pass is worth $V_{\text{end}} - V_{\text{start}}$. Add them up and you can see who moves the ball into danger, not only who finishes.
+The value of a pass is $V_{\text{end}} - V_{\text{start}}$. If you add up the values of all passes, you see which players bring the ball into dangerous positions, and not only who scores.
 
-### What it leaves out
-It doesn't know where the defenders were, treats every pass between two boxes as equal, and ignores the risk of losing the ball. Richer models (VAEP, and those based on tracking data) add those. Compare them with this one first. As usual, the simple version gets you most of the way.
+### Limitations
+The method does not know where the defenders are. It treats all passes between two zones as equal and ignores the risk of losing the ball. More complex models, such as VAEP, include this information. Compare them with this simple one first.
 @read
 - Expected threat, explained by Karun Singh | https://karun.in/blog/expected-threat.html
 - socceraction, possession-value models in Python | https://socceraction.readthedocs.io/en/latest/
 @code numpy
-### Value a tiny pitch
-Four zones from your own box to theirs. Fill in one round of the update, and it'll repeat until it settles.
+### Calculate the value of each zone
+The pitch is divided into four zones, from your own goal to the other one. Write one round of the calculation. The code repeats it until the values no longer change.
 --- start
 import numpy as np
 zones = ["own box", "midfield", "final third", "their box"]
@@ -1013,30 +1028,30 @@ print("a pass from midfield into the final third is worth", round(float(V[2] - V
 `), L(String.raw`
 spo:3 | Rating players and teams
 @idea
-### Elo
-Give each team a number. The chance that A beats B depends on the gap:
+### Elo ratings
+In an Elo system, each team has a number. The probability that team A beats team B depends on the difference:
 
 $$P(A) = \frac{1}{1 + 10^{(R_B - R_A)/400}}$$
 
-After the match, move both by the surprise: $R_A \leftarrow R_A + K(\text{result} - P(A))$. Beat a weak team and you barely move. Lose to one and you drop. $K$ sets how fast it forgets. It's logistic regression trained one match at a time, and it works for chess, tennis, football and comparing chatbots.
+After the match, both numbers are changed: $R_A \leftarrow R_A + K(\text{result} - P(A))$. If a strong team beats a weak one, its rating hardly changes. If it loses, the rating goes down a lot. The value $K$ determines how strongly each result counts. The system is used for chess, tennis and football, and also for comparing chatbots.
 
-### From matches to players
-Team results are easy to rate. Players are harder, because they share the pitch. Two routes:
+### Ratings for players
+It is harder to rate single players, because they play together. There are two methods:
 
-- **Plus-minus**: how does the score change while someone is on? Raw versions mostly reward having good teammates. Regress the score difference in each stretch of play on who was on the field, with a ridge penalty, and you've separated them as well as the data allows.
-- **Add up actions**: expected goals, threat added, defensive actions. Easier to explain, blind to what isn't recorded.
+- **Plus-minus** measures how the score changes while a player is on the pitch. The simple version rewards players with good teammates. A better version uses ridge regression with all players on the pitch, which separates their effects as well as the data allows.
+- **Adding up actions**, such as expected goals and threat. This is easier to explain, but it ignores everything that is not recorded.
 
-### Judge ratings by what they predict
-A rating is a forecast. Test it on next month's matches with log loss, against the betting market if you can. The market is very hard to beat, which makes it an excellent yardstick. If your rating says a player is great and nothing about his team changes when he plays, believe the second.
+### Testing a rating
+A good rating should predict future results. Test it on later matches with the log loss, and compare it with betting odds if you can. These are very hard to beat, so they are a good reference.
 
-### And talk to people
-A coach doesn't want a table of 40 numbers. Three clips that show what the number means will get you further than a better model.
+### Presenting the results
+A coach does not need a table with 40 numbers. Three short video clips that show what a number means are more useful.
 @read
 - Soccermatics, lessons on player ratings | https://soccermatics.readthedocs.io/en/latest/
 - Ball Radar and tracking work, Friends of Tracking lectures | https://www.youtube.com/@friendsoftracking755
 @code numpy
-### Elo from scratch
-Twelve teams of hidden strength play 3,000 matches. Fill in the two formulas and see whether the ratings find the order.
+### Write an Elo rating
+Twelve simulated teams play 3,000 matches. Write the two formulas and check whether the ratings show the right order of the teams.
 --- start
 import numpy as np
 rng = np.random.default_rng(1)
@@ -1106,49 +1121,50 @@ for K in (2, 10, 20, 80):
 - The one with more inputs
 + The one that predicts matches it hasn't seen better
 - The one that agrees with the league table
-> A rating is a forecast in disguise. Let both predict next month's matches and compare how they did.
+> A good rating predicts future results. Let both predict next month's matches and compare the errors.
 `)],
-  project: { t: 'A scouting report that starts from data', body: `Find one player worth watching and convince a coach to look. About eight hours. If you’d like something smaller first, [How good was that chance?](#p3-football) has a season of shots loaded and ready.
+  project: { t: 'Write a scouting report based on data', body: `Find one interesting player and convince a coach to watch him. If you would like to begin with something smaller, the project [How likely is a goal?](#p3-football) contains one season of shots.
 
-1. Take one competition from [StatsBomb’s open data](https://github.com/statsbomb/open-data). If you’d rather do cricket, take one league from [Cricsheet](https://cricsheet.org/) and replace threat with runs saved and wickets above what an average bowler would’ve got in the same over.
-2. Build the threat grid from 80% of the matches.
-3. Rate every player per 90 minutes, and pull small samples towards the average for their position.
-4. Check it. Do ratings from the first half of the season predict the second half? If not, stop and find out why.
-5. Pick one player who is better than his reputation. Choose three moments that show why.
+1. Take one competition from [StatsBomb’s open data](https://github.com/statsbomb/open-data). For cricket, choose one league from [Cricsheet](https://cricsheet.org/). Instead of threat, use the runs saved and the wickets compared with an average bowler in the same over.
+2. Calculate the expected threat of each zone with 80% of the matches.
+3. Rate every player per 90 minutes, and move the ratings of players with little playing time towards the average of their position.
+4. Check whether the ratings from the first half of the season predict the second half. If they do not, find out why before you continue.
+5. Choose one player who is better than most people think, and three moments that show why.
 
-**Hand in:** one page for a coach with no jargon: who, what he does well, three moments with their time in the match, and what you couldn’t judge from data.` } };
+**Result:** one page for a coach without technical terms. It says who the player is, what he does well, describes three moments with their time in the match, and says what the data cannot show.` } };
 
-D.aie = { id: 'aie', title: 'AI engineering', match: 'Outside the program', covers: 'Fine-tuning, testing at scale, serving, cost',
-  intro: `You can build a demo in an afternoon. This direction is about the part after that: making a model do one job reliably, knowing whether it does, and paying for it. It builds straight on 6.3, 6.4 and 6.5.`,
+D.aie = { id: 'aie', title: 'AI engineering', match: 'Not in the program', covers: 'Fine-tuning, testing at scale, serving, cost',
+  intro: `In this specialization you learn how to turn a demo with a language model into a reliable application: how to adapt a model, how to test it with many questions and how to control its cost. It builds on lessons 6.3, 6.4 and 6.5.`,
   mods: [L(String.raw`
-aie:1 | Fine-tuning without a data centre
+aie:1 | Fine-tuning a small model
 @idea
-Try in this order: a better prompt, examples in the prompt, retrieval. Fine-tune when you need the same behaviour many thousands of times, when a small model has to do a big one's job, or when the format must never slip.
+Before you fine-tune a model, try a better prompt, examples in the prompt and retrieval, in this order. Fine-tuning is useful when you need the same behaviour thousands of times, when a small model should do the work of a large one, or when the output must always have the same format.
 
-### Data decides
-500 excellent examples beat 50,000 scraped ones. Each is an input and the exact output you'd be proud of. Write 50 by hand first. If you can't agree with a colleague on what's right, the model can't learn it either. Keep 100 aside that nobody trains on.
+### Training data
+500 very good examples are better than 50,000 of mixed quality. Each example consists of an input and the exact output you want. Write the first 50 yourself. If you and a colleague don't agree on the right output, the model cannot learn it either. Keep 100 examples separate for testing.
 
-You can have a large model write drafts for the rest, then check them. Read its licence first: some forbid training a competitor on their output.
+You can use a large model to write more examples and then check them. Read its licence first, because some licences do not allow this.
 
 ### LoRA
-A layer's weight matrix $W$ is $d \times d$. Instead of changing it, freeze it and learn a small correction made of two thin matrices:
+A layer has a weight matrix $W$ of size $d \times d$. LoRA does not change it. Instead, it learns a small correction that consists of two narrow matrices:
 
 $$W' = W + \frac{\alpha}{r}BA, \qquad B: d \times r,\; A: r \times d$$
 
-For $d = 4096$ and $r = 16$, that's 131,000 numbers to train instead of 16.8 million, under 1%. $B$ starts at zero, so training begins from exactly the original model. {{QLoRA::LoRA on top of a model whose frozen weights are stored in 4 bits, so it fits on a much smaller card.}} also stores the frozen part in 4 bits, which lets a 7-billion-weight model train on one ordinary graphics card.
+For $d = 4096$ and $r = 16$, you train 131,000 numbers instead of 16.8 million, which is less than 1%. $B$ is zero at the beginning, so the training starts from the original model. {{QLoRA::LoRA with a model whose original weights are stored with 4 bits each, so that it needs much less memory.}} also stores the original weights with only 4 bits each. This makes it possible to train a model with 7 billion weights on an ordinary graphics card.
 
-### Preferences
-Sometimes you can't write the perfect answer but can say which of two is better. Direct preference optimization (DPO) trains on such pairs. Do ordinary fine-tuning first.
+### Learning from preferences
+Sometimes it is hard to write a perfect answer but easy to say which of two answers is better. Direct preference optimization (DPO) uses such pairs for training. Do ordinary fine-tuning first.
 
-### What can go wrong
-It forgets things it used to do, so test some unrelated tasks too. It copies your data's quirks. And next year a better base model comes out, so keep the data and the script, because those are the asset.
+### Possible problems
+The model may lose abilities it had before, so test some other tasks too. It also learns the errors in your data. When a better base model is published, you will want to repeat the training, so keep your data and your code.
 @watch
 - Dfu7vC9jo4w | Alignment - SFT/RLHF | Stanford Online | 75 | link
 @read
 - LoRA, the paper | https://arxiv.org/abs/2106.09685
 - PEFT, fine-tuning library by Hugging Face | https://huggingface.co/docs/peft/index
 @code numpy
-### LoRA, by hand
+### Write LoRA
+Add the small correction with two narrow matrices to a fixed weight matrix.
 --- start
 import numpy as np
 rng = np.random.default_rng(0)
@@ -1196,7 +1212,7 @@ print("unchanged at the start:", np.allclose(forward(x, W, A, B), x @ W.T))
 - Yes, on the brochure
 + No, give it the facts through retrieval
 - Yes, with DPO
-- Only on weekends
+- Only for popular products
 > Fine-tuning teaches style and format better than facts, and it's out of date when the product changes. Retrieval reads the current page.
 ? Why does LoRA start with one of its two matrices at zero?
 - To save memory
@@ -1211,32 +1227,33 @@ print("unchanged at the start:", np.allclose(forward(x, W, A, B), x @ W.T))
 - Neither, use a bigger model
 > The model copies what it's shown, mistakes included. A small clean set gives you a baseline you can trust, and you can add more later.
 `), L(String.raw`
-aie:2 | Testing at scale
+aie:2 | Testing language applications
 @idea
-Language systems fail in odd corners, and every change you make moves the corners. Without a test you trust, you're steering by the last complaint.
+Applications with language models can fail in unexpected situations, and every change can cause new errors. You therefore need tests that you can repeat after each change.
 
-### Three layers
-1. **Hard checks**, on every change: valid JSON, no banned words, the quoted text exists, answers in under two seconds. Free and instant.
-2. **A judge model**, every night: is the answer supported, complete, polite? Give it a short scale, the reference answer and examples of each score. Ask for the reason before the score.
-3. **People**, every week: read 50 real conversations. It's the only way to learn what the other two are missing.
+### Three kinds of tests
+1. **Automatic checks**, after every change: is the JSON valid, does the quoted text exist, is the answer fast enough? They are free and take only seconds.
+2. **A language model as judge**, for example every night: is the answer correct, complete and supported by its sources? Give it a short scale, the right answer and an example for each score. Ask it to give its reason first and the score afterwards.
+3. **People**, every week: read 50 real conversations. This shows you problems that the other two do not find.
 
 ### Can you trust the judge?
-Label 100 answers yourself and compare. Raw agreement flatters, because two raters who both say "good" 90% of the time agree on 82% by accident. {{Cohen's kappa::Agreement beyond what two raters would reach by chance. 0 is chance, 1 is perfect. Above 0.6 is usually good enough to use.}} corrects for it. Judges also prefer long answers, the first one they read, and text by their own family of models. So shuffle the order and check.
+Grade 100 answers yourself and compare. The simple percentage of agreement is misleading: if two people both say "good" in 90% of cases, they agree in 82% of cases by chance alone. {{Cohen's kappa::The agreement beyond what would be expected by chance. 0 is chance and 1 is perfect. A value above 0.6 is usually sufficient.}} takes this into account. Judge models also prefer long answers, the first answer they read and texts by similar models. Change the order at random and check for this.
 
-### Is B really better than A?
-Run both on the same questions and compare question by question. That's a paired test, and it needs far fewer questions, because the hard ones are hard for both. Resample the questions and look at the range of the difference. With 50 questions, a gap of 4 points is nothing.
+### Comparing two versions
+Test both versions with the same questions and compare them question by question. Then you need far fewer questions. Resample the questions to see how certain the difference is. With 50 questions, a difference of 4 percentage points means nothing.
 
-And run each question more than once. If the same input gives a right answer 7 times out of 10, "it works" isn't the word.
+Ask each question several times. If the answer is right in only 7 of 10 attempts, the application is not reliable for this question.
 
-### Where test questions come from
-Real logs, with private details removed. Every bug you fix becomes a new one. Public benchmarks tell you which model to try, not whether your product works.
+### Where to get test questions
+Use real questions from your users, without private data. Add a new question for every error you correct. Public benchmarks help you choose a model, but they do not show whether your application works.
 @watch
 - x-R5l2HsXqM | Evaluation | Stanford Online | 81 | link
 @read
 - Your AI product needs evals | https://hamel.dev/blog/posts/evals/
 - Judging LLM-as-a-Judge, the paper | https://arxiv.org/abs/2306.05685
 @code numpy
-### Is the judge any good? Is B any better?
+### Check the judge and compare two versions
+Calculate Cohen's kappa for a judge model. Then compare two versions of an application question by question.
 --- start
 import numpy as np
 rng = np.random.default_rng(0)
@@ -1311,44 +1328,44 @@ print(f"A {A.mean():.1%}, B {B.mean():.1%}, gap between {range_of_gap(A, B)[0]:+
 - The questions from the vendor's demo
 > Users ask things you'd never make up, with typos and missing details. A leaderboard tests other people's tasks.
 `), L(String.raw`
-aie:3 | Serving it, and paying for it
+aie:3 | Speed, memory and cost
 @idea
-### Where the time goes
-A model reads your prompt in one go, then writes one token at a time. So there are two clocks: **time to first token**, which depends on prompt length, and **tokens per second** after that. People judge an app by the first. Stream the output so they see it start.
+### Speed
+A model first reads the whole prompt and then writes one token at a time. There are two measures: the **time to the first token**, which depends on the length of the prompt, and the number of **tokens per second** after that. For users, the first one is usually more important. Show the answer while it is being written, so that they see that something is happening.
 
-### Memory is the limit
-The weights take (number of weights) × (bytes each). Seven billion at 16 bits is 14 GB. On top comes the {{KV cache::The keys and values of every token so far, kept so they aren't recomputed for each new token. It grows with the length of the text and with the number of users.}}, for every user:
+### Memory
+The weights need (number of weights) × (bytes per weight). With 7 billion weights and 16 bits each, this is 14 GB. In addition, there is the {{KV cache::The keys and values of all previous tokens. They are stored so that they do not have to be calculated again for each new token.}} for every user:
 
 $$2 \times \text{layers} \times \text{heads}_{kv} \times \text{head size} \times \text{tokens} \times \text{bytes}$$
 
-Long conversations and many users fill it up fast. That, not arithmetic speed, usually decides how many people one card can serve.
+With long conversations and many users, it becomes very large. The memory, and not the computing speed, usually limits how many people one graphics card can serve.
 
-### Four tricks that matter
-- **Quantization**: store weights in 8 or 4 bits. A quarter of the memory, often with little loss. Test it on your own questions.
-- **Continuous batching**: serve many users at once, letting new ones join as others finish. Servers such as vLLM do it, and get ten times or more out of the same card.
-- **Prompt caching**: a long, fixed start is processed once and reused. Put what never changes first.
-- **A smaller model** for easy requests, with a rule or a tiny classifier deciding who gets the big one.
+### Four ways to save memory and money
+- **Quantization**: store the weights with 8 or 4 bits instead of 16. This needs much less memory, and the quality is often almost the same. Test it with your own questions.
+- **Continuous batching**: process the requests of many users at the same time. Programs such as vLLM do this automatically, and one card can handle ten times as many requests or more.
+- **Prompt caching**: a fixed beginning of the prompt is processed once and used again. Put the parts that never change first.
+- **A smaller model** for easy requests, and a simple rule that decides which model is used.
 
-### Rent the model or run it?
-An API costs nothing when idle and scales by itself. Your own card costs the same at 3 am as at noon. Running it yourself pays when it's busy most of the day, when data may not leave, or when you've tuned a small model. Work it out per 1,000 requests, and count your own time.
+### Use an API or run the model yourself?
+With an API, you pay only for what you use. Your own graphics card costs the same at night as during the day. Running a model yourself is worth it if it is busy most of the time, if the data must not leave your company or if you have fine-tuned a small model. Calculate the cost per 1,000 requests, including your own working time.
 
-### Things break
-Set a timeout. Retry once, then fall back to another model or an honest message. Put a daily limit on spending, per user and in total. Log the tokens in and out, because one bug in a loop can cost more than a month of normal use.
+### Handling errors
+Set a time limit for each request. If it fails, try once more and then use another model or show a clear message. Set a daily limit for the cost, per user and in total. Record the number of tokens, because a small programming error can quickly become expensive.
 @play quant
-A language model has 7 billion numbers, its weights. Stored with 16 bits each, they take 14 GB. You can round them and store them with fewer bits.
+A language model with 7 billion weights needs 14 GB if each weight is stored with 16 bits. If you round the weights, you need fewer bits. The figure shows how some weights are rounded, how large the model becomes and how large the average rounding error is.
 # 0.5 | 14 | 0.5 | 3.5 | 1 | {} GB | 3.5 GB
-? How big is the model with 4 bits per number?
-= Start with 16 bits :: s1>=16
-= Go down to 2 :: s1<=2
-> Half the bits, half the size. But the rounding gets coarser each time: from 4 bits to 2 the error grows about six times. Around 4 bits, many models still answer well and suddenly fit on a laptop.
+? How large is the model if each weight is stored with 4 bits?
+= Move the slider to 16 bits. :: s1>=16
+= Move the slider to 2 bits and look at the rounding error. :: s1<=2
+> With half as many bits, the model needs half as much memory, but the weights become less accurate. From 4 to 2 bits, the error becomes about six times larger. With about 4 bits, many models still give good answers and fit on a laptop.
 @watch
 - fcgPYo3OtV0 | Inference | Stanford Online | 83 | link
 @read
 - vLLM, a fast open server for language models | https://docs.vllm.ai/en/latest/
 - Making deep learning go brrrr from first principles | https://horace.io/brrr_intro.html
 @code
-### How many users fit on one card?
-A model with 8 billion weights, 32 layers, 8 key-value heads of size 128, on a 24 GB card.
+### Calculate how many users fit on one graphics card
+The model has 8 billion weights, 32 layers and 8 key-value heads of size 128. The graphics card has 24 GB of memory.
 --- start
 GB = 1e9
 
@@ -1389,7 +1406,7 @@ for bits in (16, 8, 4):
 ? Your app feels slow, though it writes 80 tokens a second. What do you look at?
 - A faster writing speed
 + The time to the first token, and whether you stream
-- The colour of the button
+- The size of the text
 - The temperature
 > People feel the wait before anything appears. 80 tokens a second is already faster than anyone reads.
 ? Your prompt starts with the user's question, followed by 6,000 tokens of fixed instructions. What's wasteful?
@@ -1405,14 +1422,14 @@ for bits in (16, 8, 4):
 - Only a small one
 > A rented card costs the same for 200 requests as for 200,000. Pay per call until you can keep one busy.
 `)],
-  project: { t: 'A small model that does one job', body: `Take one narrow job and make a small model do it as well as a big one. About eight hours, on Colab’s free GPU.
+  project: { t: 'Train a small model for one task', body: `Choose one clearly defined task and train a small model until it is as good as a large one. Use the free GPU in Colab.
 
-1. The job: turn a messy description of a city problem into JSON with four fields: kind of service, place, urgency, and a one-line summary.
-2. Write 60 examples by hand from real 311 service names. Have a large model draft 500 more and check every one you keep.
-3. Hold back 100. Write the hard checks (valid JSON, allowed values) and a scoring rule for the rest.
-4. Score three ways: a small open model with a prompt, the same model fine-tuned with LoRA, and a large model through an API or a chat window.
-5. Quantize your tuned model to 4 bits and score it again. Measure tokens per second for both.
-6. Work out the cost of 1,000 requests for each option.
+1. The task is to turn a description of a city problem into JSON with four fields: type of service, place, urgency and a short summary.
+2. Write 60 examples yourself with the real names of Calgary’s 311 services. Let a large model write 500 more, and check each one that you keep.
+3. Keep 100 examples separate for testing. Write automatic checks (valid JSON, allowed values) and a rule for scoring the rest.
+4. Compare three versions: a small open model with a prompt, the same model fine-tuned with LoRA, and a large model through an API or a chat window.
+5. Quantize your fine-tuned model to 4 bits and test it again. Measure the tokens per second for both.
+6. Calculate the cost of 1,000 requests for each version.
 
-**Hand in:** one table with quality, speed and cost for each option, your recommendation, and the ten examples your model still gets wrong.` } };
+**Result:** a table with the quality, speed and cost of each version, your recommendation, and ten examples that your model still gets wrong.` } };
 })();

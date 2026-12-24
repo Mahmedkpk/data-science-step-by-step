@@ -1,57 +1,69 @@
 mod(String.raw`
 4.1 | How models learn
-@try
-A model gets 99% of its training examples right. What do you know about it?
-- It's an excellent model :: Not yet. It may have memorized the answers.
-+ Almost nothing about how it does on new data :: Right. A score on the training data is an exam where the answer key was handed out first.
-- It needs more training :: It may need less. The only way to find out is to test it on data it hasn't seen.
-@idea
-### A guess, a score, a nudge
-Training is a loop. The model starts with arbitrary {{weights::The numbers inside a model that training changes. A straight line has two: its slope and its height.}}. It predicts, a {{loss function::One number for how wrong the predictions are. Smaller is better.}} scores how wrong it was, and every weight is nudged in the direction that lowers the loss. Repeat a few thousand times.
+@intro
+Machine learning means that a computer finds patterns in examples and uses them to make predictions. In this lesson you learn how training works, why you always test a model on data it has not seen, and what data leakage is.
 
-The direction comes from the {{gradient::The slope of the loss for each weight: which way, and how steeply, the loss changes if you raise that weight.}}. The size of the nudge is the {{learning rate::How far to move on each step. Usually written as the Greek letter eta.}}, $\eta$:
+All other lessons in this module build on these ideas.
+@idea
+### How training works
+A model contains numbers called {{weights::The numbers in a model that training changes. A straight line has two: its slope and its height.}}, and at the beginning they are arbitrary. Training repeats the same steps many times:
+
+1. The model makes predictions.
+2. A {{loss function::One number that measures how wrong the predictions are. Smaller is better.}} measures how wrong they are.
+3. Each weight is changed a little, in the direction that makes the loss smaller.
+
+The direction comes from the {{gradient::The slope of the loss for each weight. It shows in which direction and how strongly the loss changes.}}. The size of each change is set by the {{learning rate::How far the weights move in each step. It is usually written as the Greek letter eta.}}, $\eta$:
 
 $$w \leftarrow w - \eta\,\frac{\partial L}{\partial w}$$
 
-For a straight line $\hat y = wx + b$ scored by mean squared error, the two slopes are
+This method is called gradient descent. For a straight line $\hat y = wx + b$ with the mean squared error, the two slopes are
 
 $$\frac{\partial L}{\partial w} = \frac{2}{n}\sum_i(\hat y_i - y_i)\,x_i \qquad \frac{\partial L}{\partial b} = \frac{2}{n}\sum_i(\hat y_i - y_i)$$
 
-Read them in words: average the misses, and for the slope, weight each miss by its $x$. A neural network runs this same loop with more weights.
+The second one is twice the average error. The first one is similar, but each error is multiplied by its $x$. A neural network is trained in the same way, with many more weights.
 
-### Three piles of data
-| Pile | What it's for | How often you look |
-| Training, 60–70% | Fitting the weights | Constantly |
-| Validation, 15–20% | Choosing between models and settings | Often |
-| Test, 15–20% | One honest score at the end | Once |
+### Training, validation and test data
+You divide your data into three parts:
 
-Each time you choose something because it scored well on a pile, that pile gets a little less honest. So the test set stays shut until you've finished choosing.
+| Part | Purpose | How often you use it |
+| Training, 60–70% | Find the weights | All the time |
+| Validation, 15–20% | Choose between models and settings | Often |
+| Test, 15–20% | Measure the final result | Once, at the end |
 
-### Too simple, too wiggly
-A model that's too simple misses the pattern everywhere: {{underfitting::Training and validation scores are both poor.}}. A model that's too flexible learns the noise as if it were pattern: {{overfitting::The training score is much better than the validation score.}}. The gap between the two scores is the thing to watch.
+When you choose the model with the best validation score, part of that score is luck. For an unbiased result you need data that did not influence any decision. This is the purpose of the test data.
 
-People also describe this as bias and variance. A rigid model is wrong in the same way every time (bias). A flexible one gives a different answer for every sample you hand it (variance). More data lowers variance. It does nothing for bias.
+### Underfitting and overfitting
+A model that is too simple does not find the pattern. Its results are poor on both the training and the validation data. This is called {{underfitting::The model is too simple, and the scores are poor on both training and validation data.}}.
 
-### Leaks
-A leak is information the model has in training that it won't have in use. The usual ones:
+A model that is too flexible also learns the random noise in the training data. It does well there and much worse on new data. This is called {{overfitting::The score on the training data is much better than on the validation data.}}. To detect it, compare the two scores.
 
-- Scaling, filling blanks or picking columns using all the rows, before the split
-- The same person or address in both piles
-- A column written after the outcome, such as \`closed_date\` when you predict whether a request closes late
-- A random split on dated records, so the model studies the future to predict the past
+The same problem is often described as bias and variance. A simple model makes the same errors with every sample (bias). A flexible model gives very different results for different samples (variance). More data reduces the variance but not the bias.
 
-If a score looks too good, look for a leak before you celebrate.
+### Data leakage
+Leakage means that the model uses information during training that will not be available when it is used. Its test score is then much better than its real performance. Common causes are:
+
+- You scale the data, fill gaps or select columns with all rows, before splitting.
+- The same person appears in both the training and the test data.
+- A column was filled in after the outcome, such as \`closed_date\` when you predict whether a request will be late.
+- You split records with dates at random, so the model learns from the future.
+
+If a result looks too good to be true, check for leakage first.
+@try
+A model predicts 99% of its training examples correctly. What do you know about its quality?
+- It is an excellent model :: It may simply have memorized the examples.
++ Very little, because you don't know how it performs on new data :: A score on the training data is like an exam for which you have already seen the answers.
+- It needs more training :: You can only find this out by testing it on data it has not seen.
 @play descent
-The curve shows how wrong a model is for each setting of one number. Training walks downhill in steps. You choose how big they are, and that's the learning rate.
-? You make each step 50 times bigger. What happens?
-- It gets to the bottom 50 times sooner :: Up to a point. Then it steps right over the bottom.
-- It stops in the first dip :: That's what small steps do. They can't climb out again.
-+ It jumps back and forth and never settles :: Each step is so big that it lands on the other side, higher up.
-= 20 steps with a rate of 0.02 :: s1<=0.03 & n1>=20
-= 20 steps with 0.20 :: s1>=0.17 & s1<=0.23 & n1>=20
-= 20 steps with 0.50 :: s1>=0.47 & s1<=0.53 & n1>=20
-= 20 steps with 1.10 :: s1>=1.07 & n1>=20
-> At 0.02 it crawls. At 0.20 it stops in the first dip and looks finished. At 0.50 it gets over the hill and finds the lowest point. At 1.10 it never settles. If training goes wrong, change this number first.
+The curve shows the loss for each value of a single weight. The large dot is the current value. Each step moves the dot in the direction in which the loss decreases. With the slider you set the learning rate, which is the size of the steps.
+? What happens if you make each step 50 times larger?
+- The dot reaches the lowest point 50 times faster :: Larger steps are faster up to a point, but then they jump over the lowest point.
+- The dot stops in the first valley :: This happens with small steps, because they cannot get out of a valley again.
++ The dot jumps back and forth and never stops :: Each step is so large that the dot lands higher up on the other side.
+= Set the learning rate to 0.02 and press “20 steps”. :: s1<=0.03 & n1>=20
+= Press “Reset”, set it to 0.20 and press “20 steps”. :: s1>=0.17 & s1<=0.23 & n1>=20
+= Press “Reset”, set it to 0.50 and press “20 steps”. :: s1>=0.47 & s1<=0.53 & n1>=20
+= Press “Reset”, set it to 1.10 and press “20 steps”. :: s1>=1.07 & n1>=20
+> With 0.02, the dot moves very slowly. With 0.20, it stops in the first valley, which is not the lowest one. With 0.50, it gets over the hill and finds the lowest point. With 1.10, it never settles. If the training of a model does not work, the learning rate is the first setting to change.
 @watch
 - pvcEQfcO3pk | Statistical Learning: 2.3 Model Selection and Bias Variance Tradeoff | Stanford Online | 10
 - sDv4f4s2SB8 | Gradient Descent, Step-by-Step | StatQuest | 23
@@ -63,8 +75,8 @@ The curve shows how wrong a model is for each setting of one number. Training wa
 - Train, test and validation sets, MLU-Explain | https://mlu-explain.github.io/train-test-validation/
 - ISLP, chapter 2 | https://www.statlearning.com/
 @code numpy
-### Gradient descent by hand
-Snowfall in centimetres and how late the buses ran. Fill in the two slopes from the formulas above, then let it take 2,000 steps.
+### Write gradient descent
+The data contains the amount of snow in centimetres and the delay of the buses. Write the two slopes with the formulas from this lesson, and let the program do 2,000 steps.
 --- start
 import numpy as np
 
@@ -108,8 +120,8 @@ for step in range(2000):
 
 print(f"late = {w:.2f} * snow + {b:.2f}, loss {losses[-1]:.3f}")
 @code numpy
-### Catch a leak
-Everything here is random noise: 60 people, 3,000 columns, and a coin flip to predict. No honest score can beat 50%. The first function picks the 20 "best" columns using everyone, then cross-validates. Run it and look at the score. Then finish \`honest\` so the columns are picked inside each fold, from the training rows only.
+### Find a data leak
+This data is completely random: 60 people, 3,000 columns and a result decided by a coin flip. No model can be better than 50%. The first function selects the 20 "best" columns with the data of all people and then uses cross-validation. Run it and look at the score. Then complete \`honest\`, which selects the columns within each fold from the training rows only.
 --- start
 import numpy as np
 rng = np.random.default_rng(0)
@@ -181,7 +193,7 @@ print("picked inside each fold:", honest())
 + Overfitting
 - The learning rate is too small
 - Nothing, that's normal
-> A big gap in favour of training means the model learned details that don't carry over.
+> The model is much better on the training data. It has learned details that do not apply to new data.
 ? You fill missing incomes with the average income of the whole table, then split into training and test. What's wrong? !
 - Nothing, the average is a harmless number
 + The average includes the test rows, so a little of the test leaked in
@@ -193,19 +205,19 @@ print("picked inside each fold:", honest())
 - More steps
 + A smaller learning rate
 - A bigger model
-> Each step is overshooting the bottom of the valley by more than the last one.
+> Each step jumps over the lowest point and lands further away than before. Smaller steps prevent this.
 ? Both training and validation error are high and about equal. What helps?
 + A more flexible model or better features
 - More rows of the same data
 - Stronger regularization
 - Stopping training earlier
-> That's bias. More of the same data won't fix a model that's too simple to bend.
+> The model is too simple, which is called bias. More data of the same kind does not help. A more flexible model does.
 ? You tried 40 models and kept the one with the best validation score, 0.84. What will the test score probably be?
 - About 0.84
 - Higher, because it's the best one
 + A bit lower
 - Impossible to say anything
-> The best of 40 is partly the luckiest of 40. The validation score of a winner is an optimistic one.
+> The best of 40 models was probably also a little lucky on the validation data. On new data, its score is usually slightly lower.
 ? You predict tomorrow's power demand. How do you split five years of data?
 - At random, 70/15/15
 + By date, training on the earliest part and testing on the latest
@@ -217,57 +229,65 @@ print("picked inside each fold:", honest())
 - How many steps are left
 + Which way each weight should move, and how strongly it matters right now
 - Whether the model will overfit
-> It's the slope of the loss for each weight, at the spot where you're standing. It knows nothing about how far away the bottom is.
+> The gradient is the slope of the loss for each weight at the current position. It does not tell you how far away the lowest point is.
 ? Which of these columns would leak if you're predicting whether a 311 request will be late?
 - Hour it was reported
 - Community
 + Number of status updates it received
 - Type of service
-> Updates pile up while a request drags on, so the count is written after the fact.
+> A request gets more updates the longer it takes. The number is therefore only known afterwards.
 @back
-Your friend asks why you need a test set when you already have a validation set. What do you say?
-> I use the validation set to choose, so I pick whatever happens to look best on it, and some of that is luck. The test set is data I never used for any choice, so its score is the one I'd bet on. If I look at it and then go back and change things, it turns into a second validation set.
+A friend asks why you need test data if you already have validation data. What do you answer?
+> I use the validation data to choose the best model. The winner is partly just lucky on that data, so its score is a little too good. I never use the test data for a decision, so it gives an unbiased score. If I look at the test score and then change the model, the test data has become a second validation set.
 `);
 
 mod(String.raw`
 4.2 | Linear models, neighbours and margins
-@try
-You have 200 rows and 1,000 columns, and you suspect only a handful matter. Which would you try first?
-- k-nearest neighbours :: With 1,000 columns every point is far from every other, so "nearest" stops meaning much.
-+ Lasso :: Yes. It fits a line and pushes most of the weights to exactly zero, so it picks columns as it goes.
-- Plain least squares :: With more columns than rows there are endless perfect fits, and all of them are nonsense on new data.
+@intro
+This lesson introduces five models that are simple, fast and still widely used: ridge, lasso, k-nearest neighbours, naive Bayes and support vector machines. You learn how each one works, when to use it and what its weaknesses are.
 @idea
-### Lines on a leash
-With many columns, least squares chases noise and the weights blow up. Regularization charges a fee for big weights:
+### Linear models with regularization
+When a linear model has many columns, it also learns the noise, and its weights become very large. Regularization prevents this by adding a penalty for large weights to the loss:
 
 $$\text{ridge: } \sum_i (y_i-\hat y_i)^2 + \lambda\sum_j w_j^2 \qquad \text{lasso: } \sum_i (y_i-\hat y_i)^2 + \lambda\sum_j |w_j|$$
 
-{{Ridge::Penalizes squared weights. Every weight shrinks, none reaches zero. Good when many columns each help a little.}} shrinks everything. {{Lasso::Penalizes the size of weights. Many become exactly zero. Good when few columns matter.}} switches columns off. Elastic net does some of each. The strength $\lambda$ is chosen by cross-validation, and columns must be on the same scale first, or the fee punishes whichever one happens to be measured in small units.
+{{Ridge::A linear model with a penalty on the squared weights. All weights become smaller, but none becomes exactly zero.}} makes all weights smaller. It is useful when many columns each contribute a little. {{Lasso::A linear model with a penalty on the absolute size of the weights. Many weights become exactly zero.}} sets many weights to exactly zero, so it also selects columns. It is useful when only a few columns matter. Elastic net combines the two.
 
-### Ask the neighbours
-k-nearest neighbours doesn't train at all. To predict for a new row, it finds the $k$ most similar rows and lets them vote. Small $k$ is jumpy, large $k$ is bland. It needs scaled columns, it's slow on big tables, and it struggles with many columns, because in high dimensions everything is roughly equally far away.
+You choose the strength of the penalty, $\lambda$, with cross-validation. The columns must be on the same scale first. Otherwise the penalty depends on the units in which they were measured.
 
-### Naive, and still useful
-{{Naive Bayes::Applies Bayes' rule while pretending every column is independent of the others, given the class.}} asks which class makes this row most likely, treating each clue as separate evidence. The assumption is wrong and the ranking is often fine anyway. It trains in one pass, which makes it a good first model for text. Don't trust its probabilities: they come out far too close to 0 and 1.
+### k-nearest neighbours
+This method has no real training. To make a prediction for a new row, it finds the $k$ most similar rows in the training data and uses their majority. With a small $k$, single unusual rows have a large influence. With a large $k$, the differences disappear.
 
-### The widest street
-A support vector machine looks for the line that separates two classes with the widest empty street between them. Only the points on the kerb matter; they're the support vectors. A {{kernel::A similarity function that lets a straight-line method draw curved boundaries, as if the data had been lifted into more dimensions.}} lets the street bend. Its setting $C$ says how much you mind points standing in the road.
+The columns need to be on the same scale. The method is slow for large tables. It also works badly with many columns, because then all rows are about equally far from each other.
 
-| | Good at | Watch out for |
-| Logistic with ridge | A strong, readable baseline | Misses curves unless you add them |
-| Lasso | Finding the few columns that matter | Picks one of two twins at random |
-| kNN | Odd-shaped boundaries, few columns | Scale, speed, many columns |
-| Naive Bayes | Text, tiny data, a first look | Overconfident probabilities |
-| SVM with a kernel | Medium data, clear margins | Slow past about 50,000 rows |
+### Naive Bayes
+{{Naive Bayes::A classifier based on Bayes' rule that treats all columns as independent of each other within a class.}} calculates which class makes the observed values most probable. It assumes that the columns are independent of each other, which is almost never true. The ranking of the classes is often still good, but the probabilities are too close to 0 and 1.
 
-Whatever you try, fit a dull baseline first: always guess the most common class, or a plain logistic model. If the clever model can't beat it by enough to matter, ship the dull one.
+It is very fast and a good first model for text.
+
+### Support vector machines
+A support vector machine separates two classes with a boundary that has the widest possible distance to the nearest points on both sides. Only these nearest points, the support vectors, determine the boundary. With a {{kernel::A function that measures similarity. It allows a method for straight lines to draw curved boundaries.}}, the boundary can also be curved. The setting $C$ controls how strongly points on the wrong side are penalized.
+
+| Model | Good for | Weakness |
+| Logistic regression with ridge | A strong baseline that is easy to interpret | Does not find curves by itself |
+| Lasso | Finding the few important columns | Chooses one of two similar columns at random |
+| kNN | Irregular boundaries, few columns | Scaling, speed, many columns |
+| Naive Bayes | Text, small datasets | Probabilities are too extreme |
+| SVM with a kernel | Medium-sized datasets | Slow above about 50,000 rows |
+
+Always compare your model with a simple baseline, such as predicting the most common class. If a complicated model is only slightly better, use the simple one.
+@try
+Your data has 200 rows and 1,000 columns, and you think that only a few columns are important. Which model would you try first?
+- k-nearest neighbours :: With 1,000 columns, all rows are about equally far from each other, so "nearest" means very little.
++ Lasso :: Lasso sets most weights to zero and keeps only the columns that help.
+- Ordinary linear regression :: With more columns than rows, it can fit the training data perfectly in countless ways, and none of them works on new data.
 @play knn
-Two kinds of dots. To guess what a new dot is, the model lets its nearest neighbours vote. With one neighbour it's right on 78% of new dots.
+There are two classes of points, filled and open. For each new point, the model looks at its nearest neighbours and chooses the class that is more common among them. With one neighbour, 78% of new points are classified correctly.
 ~ draw
-? What happens to that score as more neighbours vote? Draw it.
-= Find a number of neighbours that gets 84% on new dots :: n2>=84
-= Let 99 vote :: s1>=99
-> One neighbour believes every single dot, even the odd ones. Ninety-nine see only the big picture. The best is in between, and you find it by testing on new dots. The score on its own dots is no help: with one neighbour that's always 100%.
+? How does this percentage change when more neighbours are used? Draw the line you expect.
+= Use the slider to find a number of neighbours with at least 84% correct on new points. :: n2>=84
+= Move the slider to 99 neighbours. :: s1>=99
+> With one neighbour, the model follows every single point, including the unusual ones. With 99 neighbours, it sees only the general picture. The best number is between the two, and you find it by testing on new points. The percentage on the training points does not help you, because with one neighbour it is always 100%.
 @watch
 - Q81RR3yKn30 | Regularization Part 1: Ridge (L2) Regression | StatQuest | 20
 - NGf0voTMlcs | Regularization Part 2: Lasso (L1) Regression | StatQuest | 8
@@ -279,8 +299,8 @@ Two kinds of dots. To guess what a new dot is, the model lets its nearest neighb
 - Statistical Learning with Python, Stanford lectures | https://www.youtube.com/playlist?list=PLoROMvodv4rPP6braWoRt5UCXYZ71GZIQ
 - scikit-learn course, linear models | https://inria.github.io/scikit-learn-mooc/linear_models/linear_models_module_intro.html
 @code numpy
-### Ridge from its formula
-Ridge has an exact answer: $w = (X^TX + \lambda I)^{-1}X^Ty$. The data has 30 rows and 25 columns, and only the first three matter. Write \`ridge\`, then see what the leash does to error on new rows.
+### Write ridge regression
+The weights of ridge regression can be calculated directly: $w = (X^TX + \lambda I)^{-1}X^Ty$. The data has 30 rows and 25 columns, and only the first three columns matter. Write \`ridge\` and compare the error on new rows with ordinary least squares.
 --- start
 import numpy as np
 rng = np.random.default_rng(3)
@@ -317,8 +337,8 @@ for lam in [0, 1, 5, 20, 100, 1000]:
     w = ridge(Xtr, ytr, lam)
     print(f"lambda {lam:>4}: new-row error {np.mean((yte - Xte @ w) ** 2):6.2f}, size of weights {np.abs(w).sum():5.2f}")
 @code numpy
-### Neighbours, and why scale matters
-Predict whether a home sells above asking from its floor area in square feet and its number of bedrooms. Write \`knn\`. Then write \`scale\`, which puts both columns on the same footing using the training rows only, and watch what it does to the score.
+### Write kNN and scale the columns
+Predict whether a home is sold above the asking price, based on its floor area in square feet and its number of bedrooms. Write \`knn\`. Then write \`scale\`, which brings both columns to the same scale with the training rows only, and compare the results.
 --- start
 import numpy as np
 rng = np.random.default_rng(1)
@@ -378,27 +398,27 @@ raw = np.mean(knn(Xtr, ytr, Xte) == yte)
 A, B = scale(Xtr, Xte)
 scaled = np.mean(knn(A, ytr, B) == yte)
 print(f"raw columns {raw:.0%}, scaled columns {scaled:.0%}")
-@lab 4-2-five-models.ipynb | One dataset, five models | 90
-Which of Calgary's 311 requests will take more than a week? You pull the real records, build a dull baseline, then line up logistic regression, lasso, kNN, naive Bayes and an SVM against it on requests from a later month. The same data carries through the next four modules.
+@lab 4-2-five-models.ipynb | Compare five models on one dataset | 90
+You predict which service requests in Calgary will take more than a week. You load the real records, create a simple baseline and compare it with logistic regression, lasso, kNN, naive Bayes and an SVM on requests from a later month. You will use the same data in the next lessons.
 @quiz
 ? Two of your columns are near copies of each other. What does lasso tend to do? !
 - Split the weight between them
 + Keep one and drop the other, somewhat at random
 - Drop both
 - Refuse to fit
-> Ridge splits the weight. So don't read a lasso zero as "this column doesn't matter".
+> Ridge divides the weight between the two columns. A weight of zero in lasso therefore does not mean that a column is unimportant.
 ? Which model must have its columns put on the same scale? !
 - A decision tree
 + k-nearest neighbours
 - A random forest
 - None of them
-> kNN adds up differences across columns, so the one with the biggest numbers drowns out the rest. Trees only ask "above or below?" one column at a time.
+> kNN adds up the differences of all columns, so the column with the largest numbers dominates. Trees look at one column at a time and only compare whether a value is above or below a limit.
 ? You raise lambda in ridge from 1 to 1,000,000. What do the predictions become?
 + Close to the average, for everyone
 - Exactly the training answers
 - Random
 - The same as least squares
-> The fee is so high that every weight goes to nearly zero, and only the intercept is left.
+> The penalty is so large that all weights become almost zero. Only the constant remains, which is about the average.
 ? Why does kNN get worse as you add columns of noise?
 - It runs out of memory
 - It starts to overfit the intercept
@@ -410,71 +430,84 @@ Which of Calgary's 311 requests will take more than a week? You pull the real re
 + As "this class, probably", because it counts related clues as separate evidence
 - As a bug
 - As proof the classes are independent
-> Use its ranking. If you need real probabilities, calibrate it or use another model.
+> The order of the classes is often right, but the probabilities are too extreme. If you need correct probabilities, calibrate the model or use a different one.
 ? In an SVM, what happens if you delete a point far from the boundary?
 - The boundary shifts towards it
 + Nothing
 - The margin gets wider
 - You must refit with a new kernel
 > Only the support vectors, the points on or inside the margin, hold the boundary in place.
-? Your logistic baseline gets 0.81. A tuned kernel SVM gets 0.815 and takes 40 times longer. What do you ship?
-+ The baseline, unless half a point is worth real money here
+? Your baseline, a logistic regression, has a score of 0.81. A kernel SVM has 0.815 and takes 40 times longer. Which one do you use?
++ The baseline, unless this small difference is worth a lot in this case
 - The SVM, because it's higher
 - Both, averaged
 - Neither until something reaches 0.9
-> A gain that small is often noise, and you'd pay for it in time and upkeep every day. Say what it's worth before you pick the harder one.
+> Such a small difference is often due to chance, and the slower model causes more work every day. Find out what the improvement is worth before you choose it.
 ? Your columns include postal code with 900 values. You one-hot encode it for a linear model. What do you add?
 - Nothing
 - A bigger learning rate
 + Regularization, since most codes have only a few rows
 - A log transform
-> Rare categories produce wild weights. A penalty pulls them towards zero until they have enough evidence.
+> The weights of rare categories are very unreliable. Regularization keeps them close to zero as long as there is little data.
 @back
-Explain to a classmate why ridge can do better than least squares, even though least squares fits the training data best.
-> Least squares fits the training rows as tightly as it can, noise included, and with many columns that means big weights that happen to cancel out. Ridge gives up a little fit to keep the weights small, so the predictions don't swing when the data changes. On new rows, the steadier model usually wins.
+Explain to a classmate why ridge can be better than ordinary least squares, although least squares fits the training data best.
+> Least squares fits the training data as closely as possible, including the noise. With many columns, this leads to very large weights. Ridge accepts a slightly worse fit to keep the weights small, so the predictions change less when the data changes. On new data, this usually gives better results.
 `);
 
 mod(String.raw`
 4.3 | Trees, forests and boosting
-@try
-A tree keeps asking questions until it gets every training row right. How will it do on new rows?
-- Just as well :: That's the trap. Perfect on old data says little about new data.
-+ Worse than a shorter tree would :: Yes. The last few questions are about quirks of single rows, and new rows have different quirks.
-- It depends how fast the computer is :: Speed changes how long you wait, not what the tree learned.
+@intro
+Models based on decision trees are among the best choices for data in tables. In this lesson you learn how a single tree works and how many trees are combined into a random forest or a boosted model.
+
+You also learn how to prevent these models from memorizing the training data.
 @idea
-### Twenty questions
-A decision tree plays twenty questions. Each question splits the data in two, and the tree picks whichever question leaves the two piles least mixed. For yes/no outcomes, "mixed" is usually measured with {{Gini impurity::The chance that two rows drawn from a pile have different answers. 0 means the pile is pure, 0.5 means an even mix.}}:
+### Decision trees
+A decision tree asks a series of yes-or-no questions, such as "is it after 3 pm?". Each question divides the data into two groups. The tree chooses the question that makes the two groups as pure as possible, which means that each contains mostly one class.
+
+For classification, this is usually measured with the {{Gini impurity::The probability that two rows chosen at random from a group belong to different classes. It is 0 for a pure group and 0.5 for an even mix of two classes.}}:
 
 $$G = 2p(1-p)$$
 
-where $p$ is the share of yes in the pile. The tree tries every column and every cut, and keeps the one with the lowest weighted average of the two piles. Then it does the same inside each pile. Ask enough questions and every row sits alone in its own pile: perfect on what it's seen, jumpy on anything new.
+Here $p$ is the share of one class in the group. The tree tries every column and every possible threshold, chooses the best one and then repeats this within each group. If it asks enough questions, every training row ends up in its own group. The tree is then perfect on the training data and unreliable on new data.
 
-### Many trees, one vote
-A {{random forest::Hundreds of deep trees, each grown on a random sample of rows and allowed to look at a random few columns at each question. The forest averages their answers.}} grows hundreds of trees on shuffled copies of the data and takes a vote. Each tree is jumpy in its own way, so the jumpiness cancels. The random choice of columns matters: without it, every tree would open with the same question and they'd all make the same mistakes.
+### Random forests
+A {{random forest::Several hundred deep trees. Each one is trained on a random sample of the rows and may use only some of the columns at each question. Their predictions are averaged.}} trains several hundred trees on random samples of the data and averages their predictions. Each tree makes different errors, and most of them cancel out in the average.
 
-### Small trees, in a queue
-{{Boosting::Growing small trees one after another, each trained on what the ones before it still get wrong.}} grows small trees one after another. The first makes a rough guess. The second predicts what's left over. The third predicts what's still left over, and so on. Each one adds only a fraction of its answer, set by the learning rate, so no single tree can run off with the result.
+At each question, a tree may only choose from a random selection of columns. Without this rule, all trees would begin with the same question and make the same errors.
+
+### Boosting
+{{Boosting::A method that trains small trees one after another. Each new tree learns to correct the errors that remain.}} trains small trees one after another. The first tree makes a rough prediction. The second tree predicts the errors of the first, the third predicts the errors that are still left, and so on. Only a part of each tree's prediction is added, which is controlled by the learning rate.
 
 | | Random forest | Boosting |
-| Trees | Deep, grown side by side | Shallow, grown in order |
-| Cures | Variance | Bias |
-| More trees | Never hurts, just slower | Overfits after a point, so stop early |
-| Tuning | Works out of the box | Rewards care |
+| Trees | Deep and independent | Small and one after another |
+| Reduces | Variance | Bias |
+| Effect of more trees | Slower, but not worse | Overfitting from a certain point |
+| Settings | Works well without changes | Needs careful settings |
 
-On tables with a mix of numbers and categories, boosted trees are still the model to beat. In scikit-learn, use \`HistGradientBoostingClassifier\`: it's fast, handles missing values and takes categories directly. LightGBM, XGBoost and CatBoost are its cousins.
+For tables with numbers and categories, boosted trees are usually the best choice. In scikit-learn, use \`HistGradientBoostingClassifier\`. It is fast and can handle missing values and categories. LightGBM, XGBoost and CatBoost are similar libraries.
 
-### The settings that matter
-For boosting: learning rate (0.05 to 0.1), number of trees (let {{early stopping::Watching the validation score as trees are added and stopping when it no longer improves.}} decide), leaves per tree (15 to 63) and the smallest pile allowed (raise it when the model memorizes). Change one at a time and write down what happened.
+### Important settings for boosting
+- The learning rate, usually 0.05 to 0.1.
+- The number of trees. Use {{early stopping::Stopping the training when the validation score no longer improves.}} to find it automatically.
+- The number of leaves per tree, usually 15 to 63.
+- The smallest group size allowed. Increase it if the model overfits.
 
-### What trees can't do
-They can't extrapolate. A tree's answer is always an average of rows it has seen, so a tree trained on house prices up to \$900,000 will never predict \$1 million. For a trend that keeps climbing, model the trend separately and let the trees handle the rest.
+Change one setting at a time and write down the result.
+
+### A limitation
+The prediction of a tree is always an average of rows it has seen. If the most expensive house in your training data cost \$900,000, the model will never predict \$1 million. If your data has a growing trend, model the trend separately.
+@try
+A decision tree asks questions until every row of the training data is predicted correctly. How will it perform on new data?
+- Just as well :: A perfect result on the training data says very little about new data.
++ Worse than a smaller tree :: The last questions describe details of single rows. New rows have different details.
+- It depends on the speed of the computer :: The speed changes how long the training takes, not what the tree learns.
 @play tree
-Bus trips by hour and temperature. The dark ones ran late. A tree asks yes-or-no questions, such as “is it after 3 pm?”, to guess which new trips will be late. With one question it's right on 70% of new trips.
+Each dot is a bus trip, placed by time of day and temperature. Dark dots were late. A decision tree tries to predict which trips are late, and the shaded areas show where it predicts "late". With one question, 70% of new trips are predicted correctly.
 ~ draw
-? What happens to that score as the tree may ask more questions? Draw it.
-= Let it ask 12 questions in a row :: s1>=12
-= Find the best tree for new trips :: n2>=83
-> On trips it has seen, the tree gets better and better, up to 100%. On new trips it's best after five questions and then gets worse: it has started to learn single trips by heart. The best tree sits where the two lines part.
+? How does this percentage change when the tree may ask more questions? Draw the line you expect.
+= Move the slider to 12 questions and look at the shaded areas. :: s1>=12
+= Find the number of questions that gives the best result on new trips. :: n2>=83
+> On the training trips, the result improves with every question until it reaches 100%. On new trips, it is best with five questions and then becomes worse, because the tree begins to memorize single trips. When the two numbers move apart, the model is overfitting.
 @watch
 - _L39rN6gz7Y | Decision and Classification Trees, Clearly Explained!!! | StatQuest | 18
 - J4Wdy0Wc_xQ | Random Forests Part 1 - Building, Using and Evaluating | StatQuest | 9
@@ -486,8 +519,8 @@ Bus trips by hour and temperature. The dark ones ran late. A tree asks yes-or-no
 - Decision trees and random forests, MLU-Explain | https://mlu-explain.github.io/decision-tree/
 - Histogram gradient boosting, scikit-learn guide | https://scikit-learn.org/stable/modules/ensemble.html#histogram-based-gradient-boosting
 @code numpy
-### Find the best question
-Write the heart of a decision tree. For one column, try the midpoint between every pair of neighbouring values, and return the cut with the lowest weighted Gini.
+### Find the best question for a tree
+This is the central step of a decision tree. For one column, try every value halfway between two neighbouring values. Return the one with the lowest weighted Gini impurity.
 --- start
 import numpy as np
 
@@ -543,8 +576,8 @@ hour = np.array([5, 6, 7, 8, 8.5, 9, 11, 12, 13, 14])
 late = np.array([0, 0, 1, 1, 1, 1, 0, 0, 1, 0])
 print(best_split(hour, late))
 @code numpy
-### Boosting in a dozen lines
-\`stump\` is a tree with one question. Finish the loop: work out what's left over, fit a stump to it, and add a fraction of its answer. 200 stumps should bend around a sine wave that no single stump could touch.
+### Write a boosting algorithm
+\`stump\` is a tree with a single question. Complete the loop: calculate the remaining errors, fit a stump to them and add a part of its prediction. Together, 200 stumps should be able to follow a sine curve.
 --- start
 import numpy as np
 rng = np.random.default_rng(0)
@@ -608,21 +641,21 @@ def boost(x, y, xn, trees=200, rate=0.1):
 for trees in [1, 10, 50, 200, 1000]:
     g, gn = boost(x, y, xn, trees)
     print(f"{trees:>4} trees: seen {np.mean((y - g) ** 2):.3f}, new {np.mean((yn - gn) ** 2):.3f}")
-@lab 4-3-late-requests.ipynb | Which 311 requests will run late? | 90
-The same 311 records as last time. Grow one tree and watch it memorize, then a forest, then a boosted model with early stopping. Beat the baseline from 4.2 on a month the models never saw, and check whether you really did or just got lucky.
+@lab 4-3-late-requests.ipynb | Predict which requests will be late | 90
+You use the same service requests as in lesson 4.2. You train a single tree and watch it overfit, then a random forest and a boosted model with early stopping. Finally you test on a later month whether they are really better than the baseline.
 @quiz
 ? You add 1,000 more trees to a random forest. What's the risk? !
 - It overfits
 + It gets slower and hardly changes
 - Its bias goes up
 - The trees stop agreeing
-> Forest trees are averaged, not stacked. More of them only steadies the average.
+> The predictions of the trees are averaged. With more trees, the average only becomes more stable.
 ? You add 1,000 more trees to a boosted model with no early stopping. What's the risk? !
 + It starts fitting noise
 - Nothing, boosting can't overfit
 - It turns into a random forest
 - The learning rate goes negative
-> Each new tree chases what's left over, and eventually only noise is left over.
+> Each new tree learns the errors that remain. At some point, only random noise is left.
 ? Why does a forest let each question see only a random few columns?
 - To save memory
 - To handle missing values
@@ -634,7 +667,7 @@ The same 311 records as last time. Grow one tree and watch it memorize, then a f
 - 0.21
 + 0.42
 - 0.50
-> 2 × 0.3 × 0.7 = 0.42.
+> $G = 2p(1-p) = 2 \times 0.3 \times 0.7 = 0.42$.
 ? Your boosted model scores 0.99 in training and 0.83 on validation. Which change is most likely to help?
 - More trees
 - More leaves per tree
@@ -652,67 +685,73 @@ The same 311 records as last time. Grow one tree and watch it memorize, then a f
 - The boosted model, printed out
 - A forest of three
 - Neither can be used in health care
-> A rule people can check and follow is sometimes worth a few points of accuracy.
+> The nurse has to be able to understand and follow the rule. In this case, this is more important than a slightly better score.
 ? Feature importance says "postal code" is the top column in your forest. What might be fooling you?
 - Nothing, importance is exact
 - Postal codes are never useful
 + Columns with many values get more chances to look useful, so built-in importance favours them
 - Forests ignore text columns
-> Check with permutation importance on held-out rows. That's module 4.6.
+> Use permutation importance on the validation data instead. Lesson 4.6 explains how.
 @back
-In three sentences, tell a friend who has never coded why a forest beats a single tree.
-> One tree is like one opinionated person: quick, sure of itself, and thrown off by a strange example. A forest asks hundreds of them, each of whom saw slightly different examples, and takes a vote. Their odd mistakes point in different directions, so they cancel out, and what they agree on is usually right.
+Explain in three sentences, to someone who has never written code, why a random forest is better than a single tree.
+> A single tree is like asking one person who is easily influenced by unusual examples. A forest asks hundreds of people who have each seen slightly different examples and takes a vote. Their individual mistakes are different, so most of them cancel out.
 `);
 
 mod(String.raw`
 4.4 | Judging and tuning a model
-@try
-One request in fifty is an emergency. A model calls every request routine. What's its accuracy?
-- About 50% :: Work it out: it's wrong only on the emergencies, and they're 1 in 50.
-+ 98% :: And it's useless. It never finds the one thing you built it for. Accuracy hides that, so you need other measures.
-- 2% :: That's its error rate.
+@intro
+How do you know whether a model is good? The answer depends on what its errors cost. In this lesson you learn which measures to use for yes-or-no predictions, how to choose a cut-off and how to compare models correctly.
 @idea
-### Two ways to be wrong
-A yes/no model makes four kinds of calls. Two are right. The other two are different mistakes with different prices.
+### Four possible results
+Suppose a model predicts whether a request will be late. There are two ways to be right and two ways to be wrong:
 
-| | Model says late | Model says fine |
-| Really late | Caught (true positive) | Missed (false negative) |
-| Really fine | False alarm (false positive) | Left alone (true negative) |
+| | Model says late | Model says on time |
+| Really late | Found (true positive) | Missed (false negative) |
+| Really on time | False alarm (false positive) | Correct (true negative) |
 
-- {{Precision::Of the ones the model flagged, the share that were truly positive.}}: when it raises a flag, how often is it right? Caught ÷ all flags.
-- {{Recall::Of the truly positive ones, the share the model flagged. Also called sensitivity.}}: of the ones that matter, how many did it find? Caught ÷ all really late.
+- {{Precision::Of all cases that the model flagged, the share that is really positive.}} answers the question: when the model says "late", how often is it right?
+- {{Recall::Of all cases that are really positive, the share that the model found. It is also called sensitivity.}} answers the question: how many of the late requests did the model find?
 
-You can always buy one with the other. Flag everything and recall is 100%. Flag only the surest case and precision is close to 100%.
+There is always a trade-off between the two. If the model flags every request, the recall is 100% but the precision is low.
 
-### The cut-off is a business decision
-Most models give a score between 0 and 1. Turning it into a yes or no takes a cut-off, and 0.5 is only a habit. If a miss costs you $c_m$ and a false alarm costs $c_f$, and the scores are honest probabilities, flag anything above
+Accuracy, the share of correct predictions, can be misleading. If only 2% of the requests are emergencies, a model that never predicts an emergency has an accuracy of 98% and is useless.
+
+### Choosing the cut-off
+Most models give a score between 0 and 1. To get a yes or a no, you need a cut-off. Many people use 0.5, but this is rarely the best value.
+
+If a missed case costs $c_m$ and a false alarm costs $c_f$, and the scores are correct probabilities, the best cut-off is
 
 $$t = \frac{c_f}{c_f + c_m}$$
 
-If a miss is nine times as costly as a false alarm, that's 0.1. So ask what each mistake costs before you ask which model is best.
+For example, if a missed case is nine times as expensive as a false alarm, the cut-off should be 0.1. You should therefore find out what each kind of error costs before you compare models.
 
-### Comparing without a cut-off
-{{ROC AUC::The chance that a randomly chosen positive gets a higher score than a randomly chosen negative. 0.5 is guessing, 1 is perfect.}} measures ranking across every cut-off. When positives are rare, look at the precision–recall curve instead, because ROC looks flattering when there are thousands of easy negatives.
+### Measures without a cut-off
+{{ROC AUC::The probability that a randomly chosen positive case gets a higher score than a randomly chosen negative case. 0.5 is guessing and 1 is perfect.}} measures how well the model ranks the cases, for all cut-offs together. If positive cases are rare, use the precision–recall curve instead, because ROC AUC then looks too good.
 
-{{Calibration::Whether the scores mean what they say: of everything scored 0.3, about 30% should turn out positive.}} is separate. A model can rank perfectly and still say 0.9 when it means 0.6. Check it with a table of predicted against actual, and score it with the Brier score, the average squared miss.
+{{Calibration::Whether the scores are correct probabilities. Of all cases with a score of 0.3, about 30% should be positive.}} is a separate question. A model can rank all cases correctly and still give scores that are too high. To check this, compare the predicted and the actual share in a table. The Brier score, the average squared error of the probabilities, summarizes this in one number.
 
-For numbers rather than classes: mean absolute error is the typical miss in real units, and root mean squared error punishes big misses harder. Choose the one that hurts the way your user hurts.
+If you predict a number instead of a class, the mean absolute error gives the typical error in real units. The root mean squared error gives more weight to large errors.
 
-### Tuning without fooling yourself
-{{Cross-validation::Splitting the training data into, say, five parts, training on four and scoring on the fifth, five times over, then averaging.}} gives every row a turn as validation and shows how much the score wobbles. Match the folds to real use: by date for forecasts, by person when people repeat.
+### Tuning a model
+In {{cross-validation::Dividing the training data into parts, for example five. The model is trained on four and tested on the fifth, until each part has been used for testing once.}}, each part of the training data is used for validation once. This also shows how much the score varies. Divide the data in a way that fits its later use: by date for forecasts, and by person if people appear more than once.
 
-To search settings, random search beats a grid when only a few settings matter, because it tries more distinct values of each. Keep every step, scaling included, inside a pipeline, so each fold is prepared from its own training part. Then open the test set, once.
+To find good settings, a random search is usually better than trying every combination on a grid. Put all preparation steps, such as scaling, into a pipeline, so that they are calculated from the training part only. Use the test data once, at the end.
 
-A gain smaller than the wobble between folds isn't a gain.
+If an improvement is smaller than the differences between the parts, it may just be chance.
+@try
+One request in fifty is an emergency. A model predicts "no emergency" for every request. What is its accuracy?
+- About 50% :: The model is only wrong for emergencies, and they are 1 in 50.
++ 98% :: The number looks good, but the model never finds an emergency. This is why you need other measures.
+- 2% :: This is the share of wrong predictions.
 @play threshold
-A model gives every request a score. Above the cut-off you flag it as “will be late”. Some flags are false alarms, and some late requests slip through.
-? Missing a late request now costs as much as ten false alarms. Where should the cut-off go?
-- Leave it at 0.50, the middle :: The middle is only right if both mistakes cost about the same and are equally likely.
-+ Down, so more requests get flagged :: False alarms are cheap now, so you take more of them to miss fewer.
-- Up, to be more certain :: Then you'd miss more late ones, and those are the expensive mistakes.
-= Make both mistakes cost the same and find the cheapest cut-off :: s2<=1 & n3<=111
-= Make a missed one cost ten, and find it again :: s2=10 & n3<=482
-> The model didn't change, and the best cut-off went from 0.65 to 0.37. So ask first what each mistake costs. The answer comes from the people who live with the mistakes, not from the data.
+Each dot is a request with its score from the model. Requests above the cut-off are flagged as "will be late". The first slider moves the cut-off, and the second one sets how expensive it is to miss a late request compared with a false alarm.
+? Missing a late request now costs ten times as much as a false alarm. Where should the cut-off be?
+- At 0.50, in the middle :: This is only right if both errors cost about the same.
++ Lower, so that more requests are flagged :: False alarms are now relatively cheap, so it is worth accepting more of them.
+- Higher, to be more certain :: Then you would miss more late requests, which are the expensive errors.
+= Set the cost of a missed request to 1. Move the cut-off to find the lowest total cost. :: s2<=1 & n3<=111
+= Set the cost to 10 and find the lowest total cost again. :: s2=10 & n3<=482
+> The model is the same in both cases, but the best cut-off changes from 0.65 to 0.37. Before you choose a cut-off, ask the people who work with the predictions what each kind of error costs them. The data alone cannot tell you this.
 @watch
 - Kdsp6soqA7o | Machine Learning Fundamentals: The Confusion Matrix | StatQuest | 7
 - vP06aMoz4v8 | Machine Learning Fundamentals: Sensitivity and Specificity | StatQuest | 11
@@ -723,8 +762,8 @@ A model gives every request a score. Above the cut-off you flag it as “will be
 - Precision and recall, MLU-Explain | https://mlu-explain.github.io/precision-recall/
 - Tuning the decision threshold, scikit-learn guide | https://scikit-learn.org/stable/modules/classification_threshold.html
 @code numpy
-### Precision, recall and the cheapest cut-off
-Write both measures from the counts. Then find the cut-off with the lowest total cost when a miss costs 8 and a false alarm costs 1.
+### Precision, recall and the best cut-off
+Calculate both measures from the counts. Then find the cut-off with the lowest total cost if a missed case costs 8 and a false alarm costs 1.
 --- start
 import numpy as np
 rng = np.random.default_rng(5)
@@ -792,8 +831,8 @@ best = cheapest(truth, score)
 for c in [0.5, best]:
     print(f"cut {c:.2f}: precision {precision(truth, score, c):.2f}, recall {recall(truth, score, c):.2f}")
 @code numpy
-### Do the scores mean what they say?
-Two models rank requests in exactly the same order, so their AUC is identical. Build a calibration table: sort the scores into ten equal bins, then compare the average score in each bin with the share that were really late. Which model would you quote to a manager?
+### Check the calibration
+Two models rank the requests in exactly the same order, so their AUC is identical. Create a calibration table: divide the sorted scores into ten equal groups, and compare the average score of each group with the share that was really late. Which model has more reliable probabilities?
 --- start
 import numpy as np
 rng = np.random.default_rng(2)
@@ -847,8 +886,8 @@ def brier(truth, score):
 
 for name, m in [("A", model_a), ("B", model_b)]:
     print(name, "Brier", round(brier(truth, m), 3), [(round(a, 2), round(b, 2)) for a, b in calibration(truth, m)])
-@lab 4-4-cutoff.ipynb | A cut-off chosen with real costs | 80
-Take the late-request model and make it useful. You check its calibration, tune it with folds that respect time, and choose a cut-off for a crew that can chase only so many requests a day. You finish with a one-paragraph recommendation a manager could act on.
+@lab 4-4-cutoff.ipynb | Choose a cut-off based on costs | 80
+You continue with the model for late requests. You check its calibration, tune it with cross-validation by date and choose a cut-off for a team that can only follow up a limited number of requests per day. At the end you write a short recommendation for a manager.
 @quiz
 ? A cancer screen misses very few cases but flags many healthy people. What does it have? !
 - High precision, low recall
@@ -861,19 +900,19 @@ Take the late-request model and make it useful. You check its calibration, tune 
 - Training time
 + The precision–recall curve
 - R squared
-> With so few positives, even a small false-alarm rate buries the real cases. The precision–recall curve shows it. ROC hides it.
+> With so few positive cases, even a small rate of false alarms produces far more false alarms than real cases. You see this in the precision–recall curve but not in the ROC curve.
 ? A missed late request costs 4 times as much as a false alarm. With honest probabilities, where's the cut-off?
 - 0.80
 - 0.50
 - 0.25
 + 0.20
-> 1 ÷ (1 + 4) = 0.2.
+> With the formula from this lesson, the cut-off is 1 ÷ (1 + 4) = 0.2.
 ? Of all requests your model scores near 0.7, 40% turn out late. What's the problem?
 - Ranking
 + Calibration
 - Recall
 - Leakage
-> The order may be fine. The numbers don't mean what they say.
+> The order of the requests may be right, but the scores are not correct probabilities. A score of 0.7 should mean that 70% are late.
 ? You have repeat visits from 500 patients. How should the folds be cut?
 - At random by visit
 + By patient, so nobody appears in both training and validation
@@ -886,12 +925,12 @@ Take the late-request model and make it useful. You check its calibration, tune 
 - The data is broken
 - Use ten folds and it will be better
 > The folds differ from one another by up to 0.07, so a gain of 0.01 disappears in that. Compare the two settings fold by fold before you decide.
-? You're predicting repair time in days and one 200-day job is wrecking your score. Your users care about the typical job. Which measure?
+? You predict repair times in days, and a single job of 200 days makes your score much worse. Your users are interested in typical jobs. Which measure do you use?
 + Mean absolute error
 - Root mean squared error
 - R squared
 - AUC
-> Squaring makes one terrible miss count like hundreds of ordinary ones.
+> When errors are squared, one very large error counts as much as hundreds of ordinary ones.
 ? Where does scaling belong when you cross-validate?
 - Before splitting, once
 - After scoring
@@ -899,52 +938,67 @@ Take the late-request model and make it useful. You check its calibration, tune 
 - Only on the test set
 > Scaling learns an average and a spread. Learn them on all rows and the validation part has leaked into training.
 @back
-A manager says "just tell me how accurate it is". What do you say instead?
-> About seven in ten requests finish on time, so a model that always says "on time" is right 70% of the time and helps nobody. What matters is your crew. If they chase the 40 it ranks highest each day, about 36 of them really would've been late, against 12 if you picked 40 at random. That's still a small part of all the late ones, because there are hundreds a day. If you can chase more, I can show you what each extra ten would catch.
+A manager says "just tell me how accurate the model is". What do you answer?
+> About seven in ten requests are finished on time, so a model that always says "on time" is right 70% of the time but does not help us. A better question is how many late requests your team can find with it. If the team checks the 40 requests with the highest scores each day, about 36 of them really are late. If they chose 40 at random, it would be about 12.
 `);
 
 mod(String.raw`
 4.5 | Finding structure without labels
-@try
-You run k-means asking for 5 groups on data that has no groups at all, just an even cloud. What do you get?
-- An error :: It has no way to know there's nothing to find.
-- One big group :: It returns exactly as many as you ask for.
-+ 5 tidy-looking groups :: Yes. It always finds what you ask for. Deciding whether the groups are real is your job.
+@intro
+So far, every example in the training data had a known answer. In this lesson there are no answers. You learn how to find groups of similar rows, which is called clustering, and how to reduce many columns to a few with principal component analysis (PCA).
 @idea
-### Groups
-{{k-means::An algorithm that splits rows into k groups by moving k centres until each row is close to its own centre.}} repeats two steps: give every row to its nearest centre, then move each centre to the middle of its rows. It stops when nothing changes. The answer depends on where the centres started, so libraries run it several times and keep the best.
+### k-means clustering
+{{k-means::An algorithm that divides rows into k groups by moving k centres until each row is close to the centre of its group.}} works in two steps that are repeated:
 
-It likes round, similar-sized groups, and it's thrown by outliers and unscaled columns. Two alternatives worth knowing:
+1. Each row is assigned to its nearest centre.
+2. Each centre moves to the middle of its rows.
 
-- Hierarchical clustering merges the closest pairs step by step and draws a tree. You choose where to cut it, so you don't need $k$ up front.
-- DBSCAN finds dense patches of any shape and labels the rest as noise.
+The algorithm stops when nothing changes any more. The result depends on where the centres were at the beginning, so libraries run it several times and keep the best result.
 
-### How many?
-No formula settles it. Look at the {{silhouette score::For each row, how much closer it is to its own group than to the next one. Runs from −1 to 1; higher is clearer.}} for several values of $k$, then ask the harder questions. Do you get the same groups on a different half of the data? Can you name each one in plain words? Would anyone do something different because of them? If not, you have a pretty picture and no result.
+k-means works best when the groups are round and similar in size. Outliers and columns with different scales cause problems. There are two common alternatives:
 
-### Fewer columns
-{{Principal component analysis::Finds new axes, ordered by how much of the spread in the data each one captures.}} (PCA) turns the data so the first axis runs along its longest direction, the second along the next longest, and so on. Keep the first few and you've squeezed 200 columns into 5 with little lost. Under the hood it's the singular value decomposition of the centred table:
+- **Hierarchical clustering** joins the most similar rows and groups step by step and shows the result as a tree. You don't have to choose the number of groups in advance.
+- **DBSCAN** finds dense areas of any shape and marks the remaining rows as noise.
+
+### How many groups?
+No formula gives the right answer. The {{silhouette score::Compares, for each row, the distance to its own group with the distance to the nearest other group. It ranges from −1 to 1, and higher is better.}} can help you compare different numbers of groups. These questions are more important:
+
+- Do you find the same groups in another part of the data?
+- Can you describe each group in plain words?
+- Would anyone treat the groups differently?
+
+k-means always finds as many groups as you ask for, even in data without any groups. It is your task to check whether they are meaningful.
+
+### Principal component analysis
+{{Principal component analysis::A method that finds new axes for the data, ordered by how much of the variation each one describes.}} (PCA) replaces the original columns with new ones. The first new column follows the direction in which the data varies most, the second follows the next direction, and so on. Often a few of them contain most of the information of 200 original columns.
+
+It is calculated with the singular value decomposition of the centred table:
 
 $$X = U S V^T$$
 
-The rows of $V^T$ are the new axes, and $s_j^2 / \sum s^2$ is the share of the spread that axis $j$ explains. Scale first, unless the units already match.
+The rows of $V^T$ are the new axes, and $s_j^2 / \sum s^2$ is the share of the variation that axis $j$ describes. Scale the columns first, unless they all have the same unit.
 
-Use it to draw high-dimensional data, to calm down correlated columns, or to speed up kNN. Each axis is a blend of the original columns, so read the biggest weights and give the axis a name.
+PCA is useful for drawing data with many columns, for combining columns that are strongly related and for speeding up other methods. To interpret an axis, look at the original columns with the largest weights.
 
-### Maps that mislead
-t-SNE and UMAP draw lovely maps in which neighbours stay neighbours. But the size of a blob and the distance between blobs mean almost nothing, and different settings give different maps. Use them to look, never to prove.
+### t-SNE and UMAP
+These methods draw a map in which similar rows are close together. The maps are useful for exploring, but the size of a group and the distance between groups have hardly any meaning. Different settings also give different maps.
 
-### Odd ones out
-For anomalies, an {{isolation forest::Splits the data at random and flags rows that end up alone after only a few splits.}} is a good first try. Treat what it flags as a list to read, not a verdict.
+### Finding unusual rows
+An {{isolation forest::Divides the data at random and flags rows that are separated from the others after only a few divisions.}} finds rows that are different from the rest. Look at these rows one by one before you decide whether they are errors.
+@try
+Your data has no groups at all, and the points are spread evenly. You run k-means and ask for 5 groups. What is the result?
+- An error message :: The algorithm cannot know that there are no groups.
+- One large group :: It returns exactly as many groups as you ask for.
++ Five groups :: k-means always returns the number of groups you asked for. You have to check whether they mean anything.
 @play kmeans
-The computer puts dots into groups. It starts with centres at random places, gives every dot to the nearest centre, moves the centres, and does it again until nothing changes.
-? Same dots, four groups, but other starting places. Do you always get the same groups?
-- Yes, it's the same data :: The data is the same, but it can get stuck in different places.
-- Yes, it goes on until it finds the best groups :: It goes on until nothing changes. That's not the same.
-+ No, it can settle on something worse :: It only ever takes the next small step, so the start matters.
-= Go through it step by step until it settles :: b1>=4 & note~settled
-= With 4 groups, try five new starts and run each to the end :: s1=4 & b3>=4 & b2>=4
-> Look at the spread for each start: it isn't always the same. So run it several times and keep the best. And remember that it always finds groups, even where there are none.
+The computer divides points into groups with k-means. The centres begin at random positions. With “Next step” you see each step separately, and “Run to the end” does all of them at once.
+? You run k-means again on the same points, but with other starting positions. Do you always get the same groups?
+- Yes, because the data is the same :: The result also depends on the starting positions.
+- Yes, because it continues until it has found the best groups :: It continues until nothing changes, and this can happen before it has found the best groups.
++ No, it can end with worse groups :: Each step only improves the current result, so the start makes a difference.
+= Press “Next step” until the groups have settled. :: b1>=4 & note~settled
+= Set the number of groups to 4. Then press “New start” and “Run to the end” five times. :: s1=4 & b3>=4 & b2>=4
+> Compare the spread within the groups for each start. It is not always the same. For this reason you should run k-means several times and keep the result with the smallest spread.
 @watch
 - 4b5d3muPQmA | K-means clustering | StatQuest | 8
 - M5ilrhcL0oY | 14.3 K-Means: Choosing K | Varada Kolhatkar, UBC | 14
@@ -956,8 +1010,8 @@ The computer puts dots into groups. It starts with centres at random places, giv
 - How to use t-SNE effectively, Distill | https://distill.pub/2016/misread-tsne/
 - Clustering methods compared, scikit-learn guide | https://scikit-learn.org/stable/modules/clustering.html
 @code numpy
-### k-means from scratch
-Write the two steps. The rest runs it from several starts and keeps the best.
+### Write k-means
+Write the two steps of the algorithm. The rest of the code runs it from several starting positions and keeps the best result.
 --- start
 import numpy as np
 rng = np.random.default_rng(4)
@@ -1031,8 +1085,8 @@ def kmeans(X, k, starts=10):
 for k in range(1, 7):
     print(k, "groups, spread", round(kmeans(X, k)[0], 1))
 @code numpy
-### PCA in three lines
-Ten columns that are really two hidden factors plus noise. Centre the table, take its SVD, and return the first two new columns with the share of spread each axis explains.
+### Write PCA
+The ten columns in this data are based on only two hidden factors and some noise. Centre the table, calculate its singular value decomposition and return the first two new columns and the share of the variation for each axis.
 --- start
 import numpy as np
 rng = np.random.default_rng(8)
@@ -1069,15 +1123,15 @@ def pca(X, keep=2):
 
 scores, share = pca(X)
 print("share explained:", np.round(share[:4], 3))
-@lab 4-5-communities.ipynb | Calgary's communities, grouped by what they ask for | 90
-Each community becomes a row, each kind of 311 request a column. You scale, squeeze with PCA, cluster, test whether the groups survive on a different year, and give each one a name. Then you argue with yourself about whether they're real.
+@lab 4-5-communities.ipynb | Group Calgary's communities by their requests | 90
+Each row is a community, and each column is a type of service request. You scale the data, reduce it with PCA, cluster it and check whether you find the same groups in a different year. Then you give each group a name and discuss whether the groups are meaningful.
 @quiz
 ? Income runs to 200,000 and age to 90. You run k-means on both, unscaled. What drives the groups? !
 + Income, almost entirely
 - Age
 - Both equally
 - Neither
-> k-means adds up squared differences, and a gap of 10,000 in income drowns a gap of 40 in age. Scale first.
+> k-means adds up squared differences. A difference of 10,000 in income is much larger than a difference of 40 in age, so age hardly matters. Scale the columns first.
 ? The first two principal components explain 34% of the spread. You plot them and see one blob. What can you say? !
 - There are no groups in the data
 + Nothing about the other 66%, which the plot doesn't show
@@ -1102,10 +1156,10 @@ Each community becomes a row, each kind of 311 request a column. You scale, sque
 + They come back when you cluster a different half of the data
 - There are five of them
 > Clustering always returns groups, even from noise. Groups that come back in rows it hasn't seen are more than an accident.
-? You group customers into 4 segments and marketing treats all 4 the same. What did the clustering achieve?
+? You divide customers into 4 groups, but the marketing team treats all of them in the same way. What was the benefit of the clustering?
 - A better customer view
 - A baseline for later
-+ Nothing, whatever the score says
++ There was none, even if the silhouette score is high
 - Lower variance
 > Segments are worth something when they change what someone does. Ask what each group would get before you build them.
 ? Why centre the data before PCA?
@@ -1121,56 +1175,59 @@ Each community becomes a row, each kind of 311 request a column. You scale, sque
 - Retrain until it flags none
 > Isolated only means unlike the rest. Some will be fraud, some errors, and some just your biggest customer.
 @back
-How would you persuade a sceptical manager that your customer groups are real and useful?
-> I'd show that the same groups turn up when I use last year's customers, or a random half of this year's. Then I'd describe each group in one plain sentence and show one decision that would differ between them. If I can't do both, I'd say the groups are a way of describing a cloud, not something we discovered.
+How would you convince a manager that the customer groups you found are real and useful?
+> I would show that we find the same groups in last year's data or in a random half of this year's data. Then I would describe each group in one sentence and name one decision that would be different for each. If I cannot do both, the groups are only one possible way to divide our customers.
 `);
 
 mod(String.raw`
 4.6 | Explaining models, and recommenders
-@try
-Your model relies heavily on "number of previous complaints". A manager wants to cut late jobs by discouraging complaints. What went wrong?
-- The model is broken :: It may predict very well.
-+ Explaining a prediction isn't the same as explaining the world :: Yes. The column helps the model guess. That doesn't mean changing it changes the outcome.
-- The column should've been removed :: Removing it would only hurt the predictions.
+@intro
+People often want to know why a model made a certain prediction, especially if it affects them. In this lesson you learn three methods to explain a model and what these explanations cannot tell you.
+
+In the second part you learn how recommendations such as "people who liked this also liked" are made.
 @idea
-### Two different questions
-"What does the model rely on overall?" is a global question. "Why did it say yes to this one?" is a local one. Different tools answer each.
+### Three methods to explain a model
+There are two different questions. A global explanation tells you which columns are important overall. A local explanation tells you why the model made one particular prediction.
 
-**Permutation importance** (global). Shuffle one column in held-out data and see how much worse the score gets. If nothing changes, the model wasn't using it. It's simple, works on any model, and measures what matters: the score.
+**Permutation importance** (global). You shuffle the values of one column in the validation data and measure how much worse the score becomes. If it does not change, the model does not need this column. The method works for every model.
 
-**Partial dependence** (global). Slide one column through its range for every row and average the predictions. You get a curve showing the direction and shape of its effect.
+**Partial dependence** (global). You change one column step by step for all rows and calculate the average prediction. The result is a curve that shows the effect of this column.
 
-**SHAP values** (local). Start from the average prediction and share out the difference among the columns, fairly, using an idea from game theory. For each row, the pieces add up exactly to the prediction:
+**SHAP values** (local). You begin with the average prediction and divide the difference to this prediction among the columns. For each row, the parts add up exactly:
 
 $$\hat y = \text{average} + \phi_1 + \phi_2 + \dots + \phi_k$$
 
-For trees this is fast, and averaging the sizes of the pieces gives a global picture too.
+### What to be careful about
+- **Similar columns.** If two columns contain the same information, the model can use either one. Both then look unimportant when you shuffle them one at a time.
+- **Impossible combinations.** Partial dependence can create rows that never occur, such as snow in July.
+- **Causes.** These methods explain the model and not the real world. If a column helps the prediction, this does not mean that changing it will change the outcome. For questions about causes, see lesson 3.3.
 
-### Three ways to be fooled
-- Twins. If two columns carry the same information, shuffling one does little because the model leans on the other. Both look unimportant. Group them, or drop one and compare.
-- Impossible rows. Sliding one column while the others stand still can invent rows that never happen, such as a snowstorm in July.
-- Cause. All of these explain the model, not the world. For "what happens if we change it?", go back to module 3.3.
-
-And before explaining a black box, check that a model you can read doesn't score almost as well. Often it does.
+Before you explain a complicated model, check whether a simple one is almost as good. It is easier to explain.
 
 ### Recommenders
-Recommending is predicting which item a person will want next, from a table that's mostly empty.
+A recommender predicts which item a person will like. The data is a large table of people and items that is mostly empty.
 
-1. Start with the most popular items. It's a rude baseline and hard to beat.
-2. {{Collaborative filtering::Recommending from patterns in who liked what, with no knowledge of what the items are.}}: find items liked by the same people, using {{cosine similarity::The angle between two columns of numbers. 1 means they point the same way, 0 means unrelated.}}. "People who borrowed this also borrowed that."
-3. {{Matrix factorization::Describing each person and each item with a short list of numbers, learned so that multiplying them reproduces the ratings.}} learns a few hidden traits per person and per item, and handles sparse tables better.
-4. New people and new items have no history. That's the cold start, and you fall back to popularity or to what you know about the item.
+1. **Popular items.** Begin by recommending the most popular items. This is a simple baseline that is hard to beat.
+2. **{{Collaborative filtering::Recommending items based on what other people with similar tastes liked, without knowing anything about the items themselves.}}.** Find items that the same people liked. The similarity between two items is often measured with the {{cosine similarity::The cosine of the angle between two lists of numbers. 1 means the same direction and 0 means no relation.}}.
+3. **{{Matrix factorization::Describing each person and each item with a short list of numbers, so that their product reproduces the known ratings.}}.** The model learns a few hidden characteristics of each person and each item. This works better when the table is very sparse.
 
-Score a recommender on what people did later, not on random held-out ratings, and use a measure of the top of the list, such as recall at 10. Watch what it does to variety: a system trained on its own recommendations tends to narrow what everyone sees.
+For new people and new items there is no data yet, which is called the cold start problem. In this case, use popular items or what you know about the item.
+
+Test a recommender on what people chose later. A useful measure is recall at 10, which is the share of the later choices that were among the top ten recommendations.
+@try
+In your model, the "number of previous complaints" is an important column for predicting late requests. A manager suggests preventing complaints to reduce the number of late requests. What is wrong with this idea?
+- The model is wrong :: The model may predict very well.
++ A column that helps the prediction is not necessarily a cause :: The complaints may simply be a sign of other problems. Preventing them would not make the work faster.
+- The column should be removed :: This would only make the predictions worse.
 @play shap
-A model says how many days a request to the city will take. On average it's 8. This one is a pothole, reported in January, by app, in the centre.
-? Which of the four facts moves the prediction most?
-+ That it's a pothole :: It adds 3.5 days, more than any other.
-- That it's January :: Second place, with 2.4 days.
-- That it came by app :: Hardly anything: half a day less.
-= Make it a cart swap :: p1=1
-= Find the request that's done soonest :: p1=1 & p2=1 & p3=0 & p4=1
-> Start at the average, add each piece, and you're at the prediction. That's an answer you can give to the person asking. But it explains the model, not the world: it doesn't mean that waiting for July would fix your pothole sooner.
+A model predicts how many days it takes the city to complete a request. The average is 8 days. The bars show how each fact about this request raises or lowers the prediction. With the buttons you can change the facts.
+? The request is a pothole, reported in January, by app, in the centre. Which of these facts changes the prediction most?
++ It is a pothole :: This adds 3.5 days, more than any other fact.
+- It was reported in January :: This is the second largest effect, with 2.4 days.
+- It was reported by app :: This has only a small effect of half a day less.
+= Change the request from a pothole to a cart swap. :: p1=1
+= Choose the four facts that give the shortest time. :: p1=1 & p2=1 & p3=0 & p4=1
+> If you begin with the average and add all the parts, you get the prediction. You can show this to someone who asks about their request. Remember that it explains the model. It does not mean that your pothole would be repaired faster if you waited until July.
 @watch
 - tiSN18OmZOo | 12.2 Feature Importances Non-Linear Models | Varada Kolhatkar, UBC | 8
 - 1JRrCEgiyHM | Overview of Recommender Systems | Mining Massive Datasets, Stanford | 16
@@ -1180,8 +1237,8 @@ A model says how many days a request to the city will take. On average it's 8. T
 - SHAP documentation | https://shap.readthedocs.io/en/latest/
 - Mining of Massive Datasets, chapter 9 on recommenders | http://www.mmds.org/
 @code numpy
-### Permutation importance
-The model is given. Write the measure: shuffle one column, score again, and report the average drop over several shuffles. Column 2 is a near copy of column 0. Look at what that does.
+### Write permutation importance
+The model is already there. Shuffle one column, calculate the score again and return the average decrease over several repetitions. Column 2 is almost a copy of column 0. Notice how this affects the result.
 --- start
 import numpy as np
 rng = np.random.default_rng(0)
@@ -1242,8 +1299,8 @@ print("weights", np.round(w, 2))
 for c in range(4):
     print("column", c, "error rises by", round(importance(X[te], y[te], c), 2))
 @code numpy
-### A recommender in ten lines
-Six people, six films, 1 means they liked it. Fill in the similarity between films, then score each unseen film by how similar it is to the ones a person already liked.
+### Write a small recommender
+The table shows which of six people like which of six films, where 1 means that they like it. Calculate how similar the films are. Then give each film that a person has not seen a score, based on its similarity to the films this person likes.
 --- start
 import numpy as np
 films = ["Heist", "Chase", "Spy", "Romance", "Wedding", "Paris"]
@@ -1298,13 +1355,13 @@ def recommend(person, likes, top=2):
 
 for p in range(3):
     print("person", p, "liked", [films[i] for i in np.flatnonzero(likes[p])], "try", recommend(p, likes))
-@lab 4-6-explain.ipynb | One prediction, explained to a sceptic | 60
-Open up the late-request model. You compare built-in importance with permutation importance, draw a partial dependence curve, break one prediction into SHAP pieces, and write three sentences a supervisor would accept.
+@lab 4-6-explain.ipynb | Explain a prediction | 60
+You use the model for late requests again. You compare two measures of importance, draw a partial dependence curve and explain one prediction with SHAP values. Then you write three sentences that a supervisor would understand.
 @quiz
-? Two columns are near copies. You shuffle one and the score barely moves. What do you conclude? !
+? Two columns are almost identical. You shuffle one of them, and the score hardly changes. What do you conclude? !
 - That column doesn't matter
 - Neither column matters
-+ Not much, since the model can lean on the twin
++ Very little, because the model can use the other column
 - The model is broken
 > With the twin still there, the model loses almost nothing. Shuffle the two together, or drop one and refit, to see what the pair is worth.
 ? What do a row's SHAP values add up to? !
@@ -1318,7 +1375,7 @@ Open up the late-request model. You compare built-in importance with permutation
 - Nurses cause deaths
 - The model has a sign error
 - The column should be scaled
-> The model learned a pattern that's true and useless for deciding staffing.
+> The pattern is real, but it does not show a cause. You cannot use it to decide how many nurses are needed.
 ? Why measure permutation importance on held-out rows?
 - It's faster
 + On training rows, a column the model memorized can look important without helping on new data
@@ -1350,6 +1407,6 @@ Open up the late-request model. You compare built-in importance with permutation
 - It can't be scored
 > People can only click what they're shown. Show a few random items now and then, so the others get a chance to prove themselves.
 @back
-Your model denied someone. In plain words, what can SHAP tell them, and what can't it?
-> It can tell them which facts pushed the model's score down and by how much, compared with an average applicant. It can't tell them those facts are fair reasons, or that changing one would change their life or even the decision in the way they expect. It explains the model's arithmetic, not the world.
+Your model rejected someone's application. What can SHAP values tell this person, and what can they not tell?
+> They can show which facts lowered the score and by how much, compared with an average applicant. They cannot show whether it is fair to use these facts. They also don't guarantee that changing one of them would lead to a different decision, because they only describe how the model calculates.
 `);

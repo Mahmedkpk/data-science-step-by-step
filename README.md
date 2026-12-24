@@ -1,8 +1,10 @@
 # Data science, step by step
 
-A free, self-paced data science course: ten stages, 36 lessons, six projects, a capstone and five directions to choose from. A lesson shows one step at a time. Its figure asks what you expect before it opens, and you find out by playing with it. There's Python and SQL you can run in the page, quizzes that come back for review, and links to the best free videos and books. Most of the data is about Calgary and Alberta.
+This is a free data science course that you take at your own pace. It has ten modules with 35 lessons, six projects, a capstone and five specializations.
 
-The projects come in three streams: **Energy and climate**, **City and maps**, and **Health**. You pick one, and the site shows only that one. You can change at any time, and finished projects stay finished.
+Every lesson begins with an overview and then goes through the same steps: read the explanation, try it in an interactive figure, watch a video, practise, take a quiz and explain the topic in your own words. Python and SQL run in the page. Quiz questions you got wrong come back later for review. Most of the data is about Calgary and Alberta.
+
+The projects follow one of three themes: **Energy and climate**, **City and maps**, or **Health**. You choose one and can change it at any time.
 
 There's nothing to install and no account. Progress is saved in your browser. Under Progress, Settings you can save a backup, load one, and choose light or dark.
 
@@ -12,11 +14,11 @@ There's nothing to install and no account. Progress is saved in your browser. Un
 |---|---|
 | `index.html`, `css/site.css` | The page around everything, and the look |
 | `js/app.js`, `js/ui.js` | The pages, and the small parts they share: icons, messages, definitions, options |
-| `js/outline.js` | Stages, lessons, projects, branches, and the machine-learning-first order |
-| `content/` | The lessons, projects, directions, SQL questions and interview sets |
+| `js/outline.js` | Modules, lessons, projects, subjects, and the machine-learning-first order. A module is called `stage` in the code, a subject `branch` |
+| `content/` | The lessons, projects, specializations, SQL questions and interview questions |
 | `js/figures.js` | The interactive figures |
 | `js/guess.js` | The guess that comes before a figure, and the things to find out |
-| `labs/` | 39 notebooks for Google Colab: 21 labs, 16 project starters, one for the Health direction and one for the capstone |
+| `labs/` | 39 notebooks for Google Colab: 21 labs, 16 project starters, one for the Health specialization and one for the capstone |
 | `data/`, `labs/data/` | Small samples: 311 requests, buses, the power mix, wildfires |
 | `tools/check_lessons.py` | Checks every exercise |
 
@@ -27,20 +29,22 @@ Lessons are plain text in `content/stage-N.js`. Each one is a `mod(...)` block, 
 ```
 mod(String.raw`
 4.3 | Trees, forests and boosting
-@try
-A question to guess at before reading?
-- A wrong answer :: What to say if they pick it.
-+ The right answer :: What to say if they pick it.
+@intro
+What the lesson is about and why it is useful, in two or three sentences. Shown in the overview.
 @idea
-The explanation. ### makes a heading, | makes a table, {{term::meaning}} makes a word you can tap.
+The explanation. ### makes a heading, | makes a table, {{term::meaning}} makes a word with a definition.
+@try
+The question of the quick check below the explanation?
+- A wrong answer :: The reason why it is wrong.
++ The right answer :: The reason why it is right.
 @play tree
-What you see in the figure called "tree" (see js/figures.js). It comes before @idea, so it has to make sense on its own.
+What the figure called "tree" shows and what its controls do (see js/figures.js).
 ? What do you expect to happen?
-- A wrong guess :: What to say about it afterwards.
+- A wrong answer :: What to say about it afterwards.
 + The right one :: What to say about it afterwards.
-= Something to find out :: s1>=12
-= Another thing :: p1=2 & n1<0.3
-> Why it is so, shown once everything is found out.
+= A task that names the button or slider :: s1>=12
+= Another task :: p1=2 & n1<0.3
+> The explanation, shown when all tasks are completed.
 @watch
 - videoId | Title | Who | minutes
 - videoId | Title | Who | minutes | link      (add "link" if the owner has switched off playing on other sites)
@@ -54,10 +58,10 @@ the code people see first
 ok(condition, "what it proves")
 --- answer
 the working answer
-@lab 4-3-late-requests.ipynb | Title | 150
+@lab 4-3-late-requests.ipynb | Title
 What they'll do in the notebook.
 @quiz
-? A question? !                               (the ! puts it in the placement check)
+? A question? !                               (the ! puts it in the placement test)
 - Wrong
 + Right
 > Why.
@@ -75,12 +79,14 @@ After `::` stands what has to be true in the figure: `s1` is the first slider, `
 
 Inside a lesson, write a backtick as `` \` `` and a dollar sign as `\$`. A formula goes between two dollar signs.
 
+How to write: use complete sentences and ordinary words, say what to do before you say why, and explain a term when it first appears. No slogans, no jokes at the end of a paragraph, no estimates of how long something takes.
+
 Then run `python tools/check_lessons.py 4.3`. It needs Node, numpy, pandas, scipy, scikit-learn and statsmodels. The answer must pass its own checks, and the starting code must not.
 
-## Change a project or a stream
+## Change a project or a theme
 
 - What each project is called, what it uses and how long it takes: `projects` in `js/outline.js`.
-- Which projects a stream has: `streams` in `js/outline.js`. The first character of a project's id is its place on the route, so `1`, `1e` and `1h` are three versions of project 1. Give all versions of one place the same hours and branches, so the route stays the same for everyone.
+- Which projects a theme has: `streams` in `js/outline.js`. The first character of a project's id is its place on the route, so `1`, `1e` and `1h` are three versions of project 1. Give all versions of one place the same hours and branches, so the route stays the same for everyone.
 - The pages themselves: `content/projects.js` for the first six, `content/streams.js` for the other ones. Every page has a brief, links to the data, six steps, a marking table and what to do next.
 
 ## Look at it on your computer

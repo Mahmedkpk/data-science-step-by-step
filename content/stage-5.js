@@ -1,46 +1,50 @@
 mod(String.raw`
 5.1 | How big-data systems work
-@try
-You have a 60 GB file of trips and a laptop with 16 GB of memory. What do you need to count trips per day?
-- A cluster :: You could. It'd be a lot of moving parts for one count.
-- More memory :: Only if you insist on loading everything at once.
-+ The laptop, with the right file format and tool :: Yes. The question touches one column. A columnar file and DuckDB read only that, in chunks, and finish in seconds.
+@intro
+"Big data" means data that is too large for the usual tools. In this lesson you learn how data is divided over many computers, why some file formats are much faster than others and how to decide whether you need such a system at all.
 @idea
-### Where the time goes
-Reading from memory is about 100 times faster than from a fast disk, and a fast disk is faster than most networks. So big-data design comes down to three moves: read less, move less, and do things side by side.
+### What takes time
+Reading data from memory is about 100 times faster than reading it from a fast disk. Sending data over a network is usually slower still. Systems for large data are therefore designed to read less, move less and do many things at the same time.
 
-### Split it up
-Cut the data into {{partitions::Chunks of a table that can be stored and processed separately, usually on different machines.}}, put them on many machines, and send the code to the data. Each piece is kept in two or three copies, because with a thousand machines, some are always broken.
+### Dividing the work
+The data is cut into {{partitions::Parts of a table that are stored and processed separately, usually on different computers.}} and stored on many computers. Each partition is kept in two or three copies, because in a large system some computers are always out of order.
 
-The pattern that started it all is MapReduce, and everything since is a faster version of it:
+A calculation then has three steps. This pattern is called MapReduce, and most later systems still use it:
 
-1. **Map**: each machine works on its own piece. "For each trip, write (day, 1)."
-2. **Shuffle**: rows with the same key travel to the same machine. This is the expensive part.
-3. **Reduce**: each machine finishes its keys. "Add up the ones."
+1. **Map**: each computer processes its own partitions. For example, it writes "(day, 1)" for each trip.
+2. **Shuffle**: rows with the same key are sent to the same computer. This is usually the slowest step.
+3. **Reduce**: each computer combines the rows for its keys. For example, it adds up the ones.
 
-Map scales beautifully. The shuffle is where jobs go to die, and one very common key can leave a single machine working while the rest wait. That's {{skew::A few keys have far more rows than the others, so the machine that gets them becomes the bottleneck.}}.
+If one key is much more common than the others, one computer gets most of the work and the others have to wait. This is called {{skew::A few keys have many more rows than the others, so the computers that receive them take much longer.}}.
 
-### Columns, not rows
-A CSV stores a row at a time, as text. {{Parquet::A file format that stores each column together, compressed, with the smallest and largest value noted for each block.}} stores a column at a time, compressed. If your question needs 2 of 40 columns, it reads 2 of 40. It also notes the smallest and largest value in every block, so a filter on date can skip most of the file without opening it. Files are often 5 to 10 times smaller and queries 10 to 100 times faster. For a one-line change, that's the best deal in this course.
+### File formats
+A CSV file stores the data as text, row by row. {{Parquet::A file format that stores each column separately and compressed. It also notes the smallest and largest value of each block.}} stores it column by column and compresses it. This has two advantages. If your question needs 2 of 40 columns, only these 2 are read. And because each block contains its smallest and largest value, a filter can skip most of the file.
 
-### Which copy is right?
-With copies on many machines, a network break forces a choice: refuse to answer until they agree, or answer now and risk being out of date. A bank balance needs the first. A like counter is fine with the second. You'll see it called the CAP theorem.
+Parquet files are often 5 to 10 times smaller than CSV files, and queries are 10 to 100 times faster.
 
-### So when do you need a cluster?
-| Your data | Reach for |
+### Copies that do not agree
+If the connection between two copies is interrupted, a system has two choices. It can refuse to answer until the copies agree again, or it can answer with data that may be out of date. For a bank balance, the first is better. For the number of likes on a post, the second is fine. This trade-off is known as the CAP theorem.
+
+### Do you need a cluster?
+| Your data | Use |
 | Fits in memory | pandas or Polars |
-| Up to a few hundred GB | DuckDB on one good machine |
-| Terabytes, or many people querying | A cloud warehouse, such as BigQuery or Snowflake |
-| Terabytes with heavy custom code | Spark |
+| Up to a few hundred GB | DuckDB on one good computer |
+| Terabytes, or many users | A cloud warehouse such as BigQuery or Snowflake |
+| Terabytes with your own complex code | Spark |
 
-Most "big data" isn't. Try the small tool first, and measure.
+Most datasets are smaller than people think. Try the simple solution first and measure how long it takes.
+@try
+You have a file with 60 GB of bus trips and a laptop with 16 GB of memory. You want to count the trips per day. What do you need?
+- A cluster of computers :: This would work, but it is much more effort than necessary.
+- More memory :: You only need this if you load the whole file at once.
++ Only the laptop, with a suitable file format and tool :: The question needs only one column. DuckDB can read this column from a Parquet file part by part.
 @play skew
-You split a big table over 32 machines. Rows with the same key go to the same machine, and one key has 20% of all rows.
+A large table is divided over several computers. The first slider sets the number of computers. The second slider sets how many rows have the same key. The bars show how much work each computer has.
 # 1 | 32 | 0.5 | 2.8 | 1.5 | {} times | not even 3 times
-? How many times faster than one machine is it?
-= 32 machines, no shared key :: s1>=32 & s2<=0
-= 32 machines, one key with 20% :: s1>=32 & s2>=0.2 & s2<=0.21
-> One machine gets a fifth of the work, and the other 31 wait for it. Even with the work spread evenly, 32 machines aren't 32 times faster, because they spend time on talking to each other. More machines help less than you'd think.
+? You use 32 computers, and 20% of all rows have the same key. How many times faster is this than one computer?
+= Set 32 computers and 0% rows with the same key. :: s1>=32 & s2<=0
+= Keep 32 computers and set 20% rows with the same key. :: s1>=32 & s2>=0.2 & s2<=0.21
+> One computer gets a fifth of all the work, and the other 31 have to wait for it. Even when the work is divided evenly, 32 computers are not 32 times faster, because they also need time to exchange data.
 @watch
 - xoA5v9AO7S0 | Distributed File Systems | Mining Massive Datasets, Stanford | 15
 - G3S1fhCBRkY | Lecture 2 — The MapReduce Computational Model | Mining Massive Datasets, Stanford | 22
@@ -52,8 +56,8 @@ You split a big table over 32 machines. Rows with the same key go to the same ma
 - Why DuckDB | https://duckdb.org/why_duckdb
 - Distributed Systems, Martin Kleppmann, the full lectures | https://www.youtube.com/playlist?list=PLeKd45zvjcDFUEv_ohr_HdUFe97RItdiB
 @code
-### MapReduce in plain Python
-Four "machines" each hold some trips. Write the map step and the reduce step to find the average delay per line. There's a catch: you can't average averages, so think about what each machine must send.
+### MapReduce in Python
+Four simulated machines each have some of the trips. Write the map step and the reduce step to calculate the average delay per line. You cannot simply average the averages, so think about which numbers each machine has to send.
 --- start
 from collections import defaultdict
 machines = [
@@ -118,8 +122,8 @@ def reduce_step(values):
 
 piles = shuffle([map_step(m) for m in machines])
 print({line: reduce_step(v) for line, v in piles.items()})
-@lab 5-1-csv-vs-parquet.ipynb | CSV against Parquet, timed | 60
-Ten million bus pings on your own machine. Save them as CSV and as Parquet, compare the sizes, then ask the same three questions with pandas and DuckDB and time each. Finish by sorting the file and watching a filter get faster for free.
+@lab 5-1-csv-vs-parquet.ipynb | Compare CSV and Parquet | 60
+You create ten million rows of bus data and save them as CSV and as Parquet. You compare the file sizes, answer the same three questions with pandas and with DuckDB and measure the times. Then you sort the file and see how this makes a filter faster.
 @quiz
 ? Your query uses 3 of 60 columns. Why is Parquet so much faster than CSV? !
 - It's kept in memory
@@ -132,7 +136,7 @@ Ten million bus pings on your own machine. Save them as CSV and as Parquet, comp
 + Shuffle
 - Reduce
 - Starting the program
-> Rows have to cross the network, and everyone waits for the last one.
+> The rows are sent over the network, and all machines have to wait for the last one.
 ? One store has half of all sales. You group by store on 50 machines. What happens?
 - Work is spread evenly anyway
 + One machine gets half the rows, and the other 49 finish early and wait
@@ -150,54 +154,56 @@ Ten million bus pings on your own machine. Save them as CSV and as Parquet, comp
 - Being right over answering at all
 - Security over speed
 - None
-> Copies can be a moment behind. That's fine for a shop window, as long as the exact count is checked when someone pays.
+> The copy may be a few seconds old. This is fine for the shop page, as long as the exact number is checked when someone pays.
 @back
-Your manager read that you need "big data infrastructure". You have 30 GB of sales records. What do you say?
-> 30 GB fits on a laptop's disk with room to spare. If we store it as Parquet and query it with DuckDB, most questions will take seconds, for free, with nothing to maintain. If many people need it at once or it grows a hundred times, a cloud warehouse is the next step, and moving there is easy.
+Your manager has read that the company needs "big data infrastructure". You have 30 GB of sales records. What do you answer?
+> 30 GB fits on an ordinary laptop. If we save the data as Parquet and use DuckDB, most questions take seconds, and there is nothing to pay or maintain. If many people need the data at the same time, or if it becomes a hundred times larger, we can move it to a cloud warehouse later.
 `);
 
 mod(String.raw`
 5.2 | Warehouses and pipelines
-@try
-Your nightly job crashes halfway through loading Tuesday. You run it again. What do you want to happen?
-- It adds Tuesday's rows again :: Then half of Tuesday is counted twice, and nobody notices for a month.
-+ Tuesday ends up loaded exactly once :: Yes. A job you can safely repeat is worth more than one that never fails, because the second kind doesn't exist.
-- It refuses to run :: Safe, but now a person has to get up at 3 am.
+@intro
+Companies collect data from many systems and need it in one place for reports and analysis. In this lesson you learn how a data warehouse is structured and how to build a pipeline that loads new data every day, checks it and can be run again safely.
 @idea
-### Two kinds of database
-The database behind an app handles many tiny changes: one order, one user. A warehouse handles few huge questions: all orders for three years. Running the second kind on the first will slow down the shop. So you copy data out, and shape it for asking.
+### Two kinds of databases
+The database behind an app or a shop handles many small changes, such as one new order. A data warehouse handles a few large questions, such as the total of all orders in three years. If you ask large questions in the shop's database, you slow down the shop. For this reason, the data is copied to a warehouse.
 
-### Layers
-| Layer | What's in it | Rule |
-| Raw | Exactly what arrived | Never edit. You can always rebuild from here |
-| Staging | Cleaned, typed, renamed, one table per source | No business logic |
-| Marts | Tables people use | One row means one thing, in words anyone knows |
+### Three layers
+| Layer | Content | Rule |
+| Raw | The data exactly as it arrived | Never change it, so that you can always start again |
+| Staging | Cleaned data with correct types and names | No calculations yet |
+| Marts | The tables that people use | Clear names, and it is clear what one row means |
 
-Marts usually take a {{star schema::One wide table of events, such as sales, surrounded by small tables that describe who, what, where and when.}} shape. In the middle sits a **fact** table: things that happened, one row each, mostly numbers. Around it sit **dimensions**: store, product, date. It repeats some information on purpose, because it makes questions short and quick.
+Marts often have the form of a {{star schema::One large table of events, such as sales, connected to small tables that describe the stores, products and dates.}}. In the centre is a **fact table** with one row per event, such as a sale. Around it are **dimension tables** that describe the stores, products and dates. Some information is stored more than once, but the queries become short and fast.
 
-### The four properties of a good pipeline
-1. **Repeatable.** Running a day twice gives the same result as once. The trick is to replace that day instead of adding to it: delete and insert in one transaction, or overwrite its partition. The word is {{idempotent::Doing it twice has the same effect as doing it once.}}.
-2. **Incremental.** It processes what's new, not everything since 2019.
-3. **Able to go back.** The date is an input, so you can rerun last March after fixing a bug.
-4. **Loud.** It checks its own output and tells someone when it's wrong.
+### What makes a pipeline reliable
+1. **It can be repeated.** Running the same day twice gives the same result as running it once. This property is called {{idempotent::Doing something twice has the same effect as doing it once.}}. To achieve it, delete the rows of that day and insert them again in one transaction.
+2. **It is incremental.** It processes only the new data and not the whole history.
+3. **It can process past days.** The date is an input, so you can run March again after you have corrected an error.
+4. **It reports errors.** It checks its own results and sends a message if something is wrong.
 
-### Check what you built
-After each step: are keys unique, are required columns filled, does every sale have a store, is today's row count about normal, is the newest row recent? When a check fails, stop before the bad table replaces the good one.
+### Checks
+After each step, test whether the keys are unique, the important columns are filled, every sale belongs to a store, the number of rows is normal and the newest row is recent. If a check fails, the pipeline should stop before the incorrect table replaces the good one.
 
-### Who runs it?
-Start with a scheduled job; GitHub Actions runs one for free. When steps depend on each other and you need retries, history and alerts, use an orchestrator such as Airflow, Dagster or Kestra. For the SQL in the middle, {{dbt::A tool that runs your SQL models in the right order, tests the results, and draws a map of what depends on what.}} is close to a standard and shows up in job ads all the time.
+### Running the pipeline
+Begin with a simple scheduled job, for example with GitHub Actions. If you have many steps that depend on each other, use an orchestrator such as Airflow, Dagster or Kestra. For the SQL steps, many companies use {{dbt::A tool that runs SQL steps in the right order, tests the results and shows which tables depend on each other.}}.
 
-### If you'd like company
-The Data Engineering Zoomcamp is free and covers this stage in nine weeks with thousands of others: Docker, warehouses, dbt, Spark, streaming, a project. The next live run starts Monday 18 January 2027. Only the live run gives a certificate, and [you register here](https://datatalks.club/courses/de-zoomcamp#register). Joining it means doing this stage early, which is fine: it needs only Python and SQL.
+### A course with other people
+The Data Engineering Zoomcamp is a free course that covers this module in nine weeks, together with thousands of other participants. The next live course begins on Monday, 18 January 2027. You need to take part in the live course to get a certificate, and you can [register here](https://datatalks.club/courses/de-zoomcamp#register). It requires only Python and SQL.
+@try
+Your nightly job stops with an error after it has loaded half of Tuesday's data. You run it again. What should happen?
+- It adds all of Tuesday's rows :: Half of the rows would then be in the table twice, and probably nobody would notice.
++ In the end, Tuesday's data is in the table exactly once :: Every job fails at some point, so it should be safe to run it again.
+- It refuses to run :: This prevents errors, but someone would have to repair it by hand during the night.
 @play rerun
-Every night a job adds the day's rows to a table. Tonight it fails halfway, so you run it again.
-? What happens to your totals?
-- Nothing, the rows are the same :: The table doesn't know that. It just gets them twice.
-+ That day counts twice, and nobody tells you :: No error, only totals that are too high.
-- The database refuses them :: Only if you've told it which rows must be unique.
-= Run the last day twice :: p1=0 & b2>=1
-= Now switch to “Replace the day” :: p1=1 & b2>=1
-> A job that replaces the day can run as often as you like. The word for it is idempotent. Build it that way from the start, because every job fails some night.
+Every night, a job adds the rows of the day to a table. With the buttons you load the next day or run the last day again, as you would after an error. You can also choose how the job writes the data. The figure compares the number of rows with the correct number.
+? The job fails halfway, so you run it again. What happens to the totals if the job adds rows each time?
+- Nothing, because the rows are the same :: The table does not check this and stores them again.
++ The day is counted twice, without an error message :: The totals are too high, and nobody is informed.
+- The database refuses the rows :: This only happens if you have told it which rows must be unique.
+= Select “Add rows” and press “Run the last day again” twice. :: p1=0 & b2>=1
+= Select “Replace the day” and press “Run the last day again” once more. :: p1=1 & b2>=1
+> A job that replaces the whole day can be run as often as you like. Build your pipelines in this way from the beginning, because sooner or later you will have to run a day again.
 @watch
 - -JLnp-iLins | What is workflow orchestration? | Kestra | 5
 - jrHljAoD6nM | Data Warehouse and BigQuery | Data Engineering Zoomcamp | 23
@@ -208,8 +214,8 @@ Every night a job adds the day's rows to a table. Tonight it fails halfway, so y
 - How we structure our dbt projects | https://docs.getdbt.com/best-practices/how-we-structure/1-guide-overview
 - Star schemas, the Kimball techniques | https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/kimball-techniques/dimensional-modeling-techniques/
 @code sqlite3
-### A load you can run twice
-\`load_day\` adds a day's rows. Make it safe to repeat: whatever was there for that day is replaced, and if anything goes wrong halfway, the old rows survive.
+### A load that can be repeated
+\`load_day\` adds the rows of one day. Change it so that it can be run again safely. It should replace the existing rows of that day, and if an error occurs in the middle, the old rows should remain.
 --- start
 import sqlite3
 db = sqlite3.connect(":memory:")
@@ -260,8 +266,8 @@ monday = [("a", "Pothole"), ("b", "Tree")]
 load_day(db, "2026-06-01", monday)
 load_day(db, "2026-06-01", monday)
 print("rows after loading Monday twice:", db.execute("SELECT COUNT(*) FROM requests").fetchone()[0])
-@lab 5-2-pipeline.ipynb | A daily pipeline with checks | 180
-Raw, staging and mart, built with DuckDB on live 311 data. Each day is an input, every step can be repeated, and five checks stand between bad data and the table people use. Then you break it on purpose, fix a day in the past, and put it on a schedule with GitHub Actions.
+@lab 5-2-pipeline.ipynb | Build a daily pipeline | 180
+You build a pipeline with the three layers raw, staging and mart, using DuckDB and Calgary's service requests. The date is an input, every step can be repeated and five checks protect the final table. Then you cause an error on purpose, correct a day in the past and schedule the pipeline with GitHub Actions.
 @quiz
 ? What does idempotent mean for a daily load? !
 - It runs every day
@@ -286,7 +292,7 @@ Raw, staging and mart, built with DuckDB on live 311 data. Each day is an input,
 - The column is filled with blanks
 + A check fails, yesterday's good table stays up, and someone gets a message
 - The job fixes the name by guessing
-> Yesterday's right numbers beat today's wrong ones. A check at the door turns a silent error into a message.
+> Correct numbers from yesterday are better than wrong ones from today. The check makes sure that someone notices the problem.
 ? Why not run the analysts' queries on the shop's live database?
 + One heavy query can slow down checkout for everyone
 - It has different numbers
@@ -294,59 +300,69 @@ Raw, staging and mart, built with DuckDB on live 311 data. Each day is an input,
 - It isn't allowed to hold history
 > The shop's database is built for many tiny reads and writes. One query over years of orders can hold them all up.
 @back
-Explain to a shop owner why you want to copy data into a second database just for reports.
-> Your till is built to ring up one sale at a time, quickly. If I ask it to add up three years of sales at noon on a Saturday, your customers wait. So each night I copy the day's sales somewhere built for big questions, check that nothing's missing, and ask all my questions there.
+Explain to a shop owner why you want to copy the sales data into a second database for reports.
+> Your cash register system is built to record one sale at a time very quickly. If I ask it to add up three years of sales on a busy Saturday, your customers have to wait. So each night I copy the day's sales to a second database that is made for large questions. I check that nothing is missing and use this copy for all reports.
 `);
 
 mod(String.raw`
 5.3 | Spark in practice
-@try
-You join a table of 500 million trips to a list of 200 stops. It takes 40 minutes. What's the most likely fix?
-- More machines :: You'd pay more to shuffle the same 500 million rows.
-+ Send the whole list of stops to every machine :: Yes. 200 rows cost nothing to copy, and then no trip has to move at all.
-- Sort the trips first :: Sorting is itself a full shuffle.
+@intro
+Spark is the most common tool for processing tables that are too large for one computer. If you know pandas and SQL, its commands will look familiar. What is new is that you have to think about how the data moves between computers.
 @idea
-### What Spark is
-Spark runs your DataFrame or SQL code across many machines. You write to a **driver**, which makes a plan and hands out **tasks** to **executors**. Each task works on one partition. If you know pandas and SQL, the code looks familiar. The thinking is new.
+### How Spark works
+Your code runs on a **driver**, which creates a plan and divides it into **tasks**. The tasks run on many **executors**, and each task processes one partition of the data.
 
-### It's lazy
-\`filter\`, \`select\`, \`join\` and \`groupBy\` don't run. They add to a plan. Only an action, such as \`count\`, \`show\` or \`write\`, makes it go. That lets Spark reorder your steps and read less. It also means an error appears far from its cause, and that calling \`count\` three times runs everything three times, unless you \`cache\` what you reuse.
+### Lazy evaluation
+Commands such as \`filter\`, \`select\`, \`join\` and \`groupBy\` do not run immediately. Spark only adds them to a plan. The work begins when you ask for a result, for example with \`count\`, \`show\` or \`write\`.
 
-### Narrow and wide
-- **Narrow** steps (filter, select, add a column) work inside a partition. Cheap.
-- **Wide** steps (group, join, sort, distinct) need rows with the same key together, so they shuffle. Expensive.
+This allows Spark to improve the plan before it runs. It also means that an error may appear much later than the line that caused it. If you ask for three results, Spark does the whole work three times, unless you save the data in between with \`cache\`.
 
-When a job is slow, count its shuffles. \`df.explain()\` prints the plan, and every \`Exchange\` in it is one.
+### Narrow and wide steps
+- **Narrow** steps, such as filtering or adding a column, work within one partition. They are fast.
+- **Wide** steps, such as grouping, joining and sorting, need rows from different partitions. Spark has to move the data between computers, which is called a shuffle. They are slow.
 
-### The two joins
-| | Shuffle both sides | Copy the small one |
-| Spark calls it | SortMergeJoin | BroadcastHashJoin |
-| Moves | Both tables | Only the small table |
-| Use when | Both are big | One fits in memory, say under a few hundred MB |
+If a job is slow, look for shuffles first. \`df.explain()\` prints the plan, and each \`Exchange\` in it is a shuffle.
 
-Spark broadcasts on its own when it knows a table is small, under 10 MB by default. Often it doesn't know. Tell it:
+### Two ways to join
+| | Shuffle both tables | Copy the small table |
+| Name in Spark | SortMergeJoin | BroadcastHashJoin |
+| Data that is moved | Both tables | Only the small table |
+| When to use | Both tables are large | One table fits in memory, up to a few hundred MB |
+
+Spark automatically copies a table if it knows that the table is small, by default below 10 MB. Often you have to tell it:
 
 \`\`\`
 from pyspark.sql.functions import broadcast
 trips.join(broadcast(stops), "stop_id")
 \`\`\`
 
-### When one key is huge
-In the Spark UI, 199 tasks finish in 5 seconds and one runs for 20 minutes. That's skew. Three cures: turn on adaptive execution, which splits big partitions for you (on by default in current Spark); handle the giant key on its own; or {{salting::Adding a random number to a skewed key so its rows spread over several partitions, then combining the partial results.}}. Look at the key first, though. Very often it's NULL or "unknown", and shouldn't be in the join at all.
+### Skew
+Sometimes 199 tasks finish in 5 seconds and the last one takes 20 minutes. This means that one key has many more rows than the others. You can do three things:
 
-### Three habits
-- Filter early and select only what you need.
-- Use built-in functions. A plain Python function has to ship every row out of Spark and back.
-- Write Parquet, partitioned by something you filter on, such as date. Aim for files of 100 MB to 1 GB, not a million tiny ones.
+- Use adaptive query execution, which divides large partitions automatically. It is switched on by default in current versions of Spark.
+- Process the large key separately.
+- Use {{salting::Adding a random number to a common key, so that its rows are spread over several partitions. The partial results are combined afterwards.}}.
+
+Look at the key first. Often it is NULL or "unknown" and can be left out of the join.
+
+### Good habits
+- Filter early, and select only the columns you need.
+- Use Spark's built-in functions. If you use your own Python function, every row has to be sent to Python and back.
+- Write Parquet files that are partitioned by a column you often filter on, such as the date. Files of 100 MB to 1 GB work best.
+@try
+You join a table with 500 million trips to a list of 200 stops. It takes 40 minutes. What is most likely to help?
+- More computers :: They would still have to move all 500 million rows.
++ Sending the complete list of stops to every computer :: The list is tiny, so it can be copied quickly. Then none of the trips have to be moved.
+- Sorting the trips first :: Sorting also moves all of the data.
 @play shuffle
-You join a table of 500 GB with one of 180 MB. They're spread over ten machines, so rows have to travel before they can meet.
-? What sends less data around?
-- Sort both tables so that matching rows meet :: That moves nearly all of the big one, about 450 GB.
-+ Give every machine a copy of the small table :: Nine copies of 180 MB is less than 2 GB, and the big table stays where it is.
-- It makes no difference :: It's a difference of almost 300 times.
-= Grow the small table until copying it stops being a good idea :: s2>=1
-= Now 180 MB again, on 50 machines :: s2<=-0.75 & s3>=50
-> Copying the small table is called a broadcast join, and it's often the fix for a slow job. It works as long as the small table fits into each machine's memory.
+Two tables are spread over several computers and have to be joined. The bars show how much data is sent over the network with each method. The sliders set the size of the two tables and the number of computers.
+? One table has 500 GB and the other 180 MB, on ten computers. Which method sends less data?
+- Moving both tables so that matching rows meet :: This moves most of the large table, about 450 GB.
++ Copying the small table to every computer :: Nine copies of 180 MB are less than 2 GB, and the large table does not move at all.
+- Both send the same amount :: The difference is a factor of almost 300.
+= Increase the size of the small table until copying it is no longer the better method. :: s2>=1
+= Set the small table back to about 180 MB and use 50 computers. :: s2<=-0.75 & s3>=50
+> Copying the small table is called a broadcast join. It is often the solution when a job is slow. The small table has to fit into the memory of each computer.
 @watch
 - FhaqbEOuQ8U | Introduction to Spark | Data Engineering Zoomcamp | 6
 - r_Sf6fCB40c | First Look at Spark/PySpark | Data Engineering Zoomcamp | 18
@@ -359,8 +375,8 @@ You join a table of 500 GB with one of 180 MB. They're spread over ten machines,
 - Spark SQL tuning guide | https://spark.apache.org/docs/latest/sql-performance-tuning.html
 - Mining of Massive Datasets, chapter 2 | http://www.mmds.org/
 @code
-### Salt a skewed key
-One key holds 70% of the rows. \`partition\` decides which of 8 machines a row goes to. Change \`salted_count\` so the big key is spread out, then combine the pieces. The totals must stay exactly right.
+### Divide a very common key
+One key has 70% of all rows. \`partition\` decides which of the 8 machines a row is sent to. Change \`salted_count\` so that the rows of this key are spread over several machines, and then combine the partial results. The totals must be exactly right.
 --- start
 import zlib
 from collections import Counter
@@ -425,8 +441,8 @@ def salted_count(rows):
 
 print("plain:  busiest machine handles", plain_count(rows)[1], "of", len(rows), "rows")
 print("salted: busiest machine handles", salted_count(rows)[1])
-@lab 5-3-spark-join.ipynb | A slow join, fixed | 120
-Spark inside Colab, no cluster needed. Build a table of 20 million trips with one badly skewed key, join it the slow way, read the plan, then fix it with a broadcast and compare. Then make both tables big and fix the skew instead.
+@lab 5-3-spark-join.ipynb | Make a slow join faster | 120
+You use Spark in Colab, so you don't need a cluster. You create a table of 20 million trips in which one key is very common, join it in the slow way and read the plan. Then you use a broadcast join and compare. In the last part, both tables are large and you solve the problem with salting.
 @quiz
 ? You write \`df2 = df.filter(...).join(other, "id")\` and it returns instantly on a huge table. Why? !
 - Spark is that fast
@@ -440,7 +456,7 @@ Spark inside Colab, no cluster needed. Build a table of 20 million trips with on
 + A shuffle: rows are being moved between machines
 - A failed task
 > Rows with the same key have to meet on one machine, so they cross the network. It's often the slowest part of a job.
-? 200 tasks. 199 take 4 seconds, one takes 15 minutes. What is it?
+? A Spark job has 200 tasks. 199 of them take 4 seconds, and one takes 15 minutes. What is the reason?
 - A slow machine, probably
 + Skew: one key has most of the rows
 - Too few partitions
@@ -465,49 +481,62 @@ Spark inside Colab, no cluster needed. Build a table of 20 million trips with on
 - A window function
 > Broadcasting copies a whole table to every machine, so it's for small ones. With two big tables, both are moved so that equal keys meet.
 @back
-A Spark job has been slow for a week. Walk through how you'd find out why.
-> First I open the UI and see which stage takes the time, and whether all its tasks are slow or only one or two. If it's one, I look for a huge key, often NULL. If all are slow, I read the plan and count the exchanges: can one side be broadcast, can I filter earlier, am I reading columns I never use? I change one thing and time it again.
+A Spark job has become slow since last week. Describe step by step how you would find the reason.
+> First I would open the Spark UI and find the stage that takes the longest. Then I would check whether all of its tasks are slow or only one or two. If it is only one, I would look for a very common key, which is often NULL. If all are slow, I would read the plan and count the shuffles. Maybe one table can be broadcast, or I can filter earlier or read fewer columns. I would change one thing at a time and measure again.
 `);
 
 mod(String.raw`
 5.4 | Streams, NoSQL and spatial data
-@try
-A bus loses signal in a tunnel at 8:04 and its position arrives at 8:09. Which five-minute window does it belong to?
-+ 8:00–8:05, when it happened :: Yes. Count by when things happened. The hard part is deciding how long to wait for late arrivals.
-- 8:05–8:10, when it arrived :: Then a network hiccup would look like a traffic jam.
-- Neither, throw it away :: Sometimes you must. Decide it on purpose.
+@intro
+This lesson covers three topics that appear in many data engineering jobs: data that arrives continuously, such as the positions of buses; databases that do not use tables; and data about places.
 @idea
-### A log everyone can read
-A streaming platform such as Kafka is an append-only log. Producers write events to a {{topic::A named stream of events, such as bus-positions.}}, split into partitions. Consumers read at their own speed and remember their place, the **offset**. Events stay for days, so a new consumer can start from the beginning, and a broken one can rewind. Order is only guaranteed inside a partition, so choose the key with care: all events of one bus should share one.
+### Data streams
+A streaming platform such as Kafka works like a log to which new events are always added at the end. Programs that send events are called producers. They write to a {{topic::A named stream of events, such as bus-positions.}}, which is divided into partitions. Programs that read events are called consumers, and each one remembers its own position.
 
-Delivery comes in three strengths: at most once (may lose), at least once (may repeat), exactly once (hard, and only within one system). Most teams take at least once and make the receiving end ignore repeats, which is the idempotence of 5.2 again.
+The events are stored for several days, so a consumer can go back and read them again after an error. The order is only guaranteed within one partition. For this reason, all events of one bus should go to the same partition.
 
-### Two clocks
-{{Event time::When the thing happened.}} is when it happened. {{Processing time::When your system saw it.}} is when you saw it. Group by the first. Then set a {{watermark::A rule such as "I've now seen everything up to 8:05, give or take two minutes". Windows older than the watermark are closed.}}: how long to wait before closing a window. Wait longer and you're more right, later.
+Most systems guarantee that each event arrives at least once, so some may arrive twice. The receiver has to recognize repeated events and ignore them.
 
-Windows come in three shapes. **Tumbling**: every five minutes, no overlap. **Sliding**: the last ten minutes, updated every minute. **Session**: a burst of activity until a gap.
+### Event time and processing time
+{{Event time::The time at which something happened.}} is when something happened. {{Processing time::The time at which your system received the information.}} is when your system received it. The two can be different, for example when a bus drives through a tunnel. You should usually count events by event time.
 
-And ask whether you need a stream at all. If people look at the number once an hour, a job that runs every 15 minutes is far simpler.
+But then you need to decide how long to wait for late events. This limit is called a {{watermark::A rule such as "I wait two minutes for late events". After that, the time window is closed.}}. If you wait longer, the result is more complete but arrives later.
 
-### Databases that aren't tables
-| Kind | Good for | Example |
-| Key–value | Look up by id, very fast: sessions, caches | Redis |
-| Document | Whole objects with varying fields | MongoDB |
-| Wide column | Enormous write volumes, known queries | Cassandra |
-| Graph | Many-step connections: fraud rings, routes | Neo4j |
-| Search or vector | Text, similarity | Elasticsearch, pgvector |
+Events are counted in windows of time:
 
-With tables, you model the facts and ask anything later. With most of these, you start from the queries and shape the data to fit, often storing the same thing twice. Postgres does a decent job of half this list, so it's a sound default.
+- **Tumbling windows** follow each other without overlap, for example every five minutes.
+- **Sliding windows** overlap, for example the last ten minutes, updated every minute.
+- **Session windows** contain a period of activity and end after a pause.
 
-### Where things are
-Spatial data adds a column for shape: a point, a line, an area. Two things trip everyone up. Latitude and longitude are angles, so distances need a proper formula or a projected {{coordinate system::A way of flattening the globe onto a map. Calgary's own data often uses a local one measured in metres.}} in metres. And "which of these 300 areas contains this point?" is slow without a spatial index, which first checks simple boxes and only then the exact shape.
+Check first whether you need a stream at all. If people look at the number once an hour, a job that runs every 15 minutes is much simpler.
+
+### Databases without tables
+| Type | Good for | Example |
+| Key–value | Very fast access by id | Redis |
+| Document | Objects with different fields | MongoDB |
+| Wide column | Very large numbers of writes | Cassandra |
+| Graph | Connections over many steps, such as in fraud detection | Neo4j |
+| Search or vector | Searching text, finding similar items | Elasticsearch, pgvector |
+
+With tables, you store the facts and can ask any question later. With most of the other databases, you have to know the questions in advance and store the data to fit them. PostgreSQL can do many of these things too, so it is a good first choice.
+
+### Data about places
+Spatial data contains points, lines or areas. Two things often cause errors:
+
+- Latitude and longitude are angles and not distances. To calculate a distance, use a suitable formula or convert the data to a {{coordinate system::A way to show the curved surface of the earth on a flat map, usually with coordinates in metres.}} in metres.
+- To find the area that contains a point, the database would have to compare the point with every area. A spatial index makes this much faster by checking simple rectangles first.
+@try
+A bus has no signal in a tunnel. It was there at 8:04, but its position arrives at 8:09. To which five-minute window does this position belong?
++ 8:00 to 8:05, because it happened then :: You should count events by the time they happened. You also have to decide how long you wait for late ones.
+- 8:05 to 8:10, because it arrived then :: A short loss of signal would then look like a change in traffic.
+- To none, it should be ignored :: Sometimes this is necessary, but it should be a deliberate decision.
 @play windows
-Buses send reports as they drive. Some arrive minutes late, because a bus was in a tunnel. You count reports in blocks of five minutes and close each block as soon as it ends.
+Buses send their positions, and some arrive several minutes late. Each event is placed by the minute it happened and the minute it arrived. The blocks are five-minute windows. The slider sets how long a window stays open for late events.
 # 0 | 46 | 1 | 14 | 3 | {} of 46 | 14 of 46
-? How many of the 46 reports arrive too late to be counted?
-= Don't wait at all :: s1<=0
-= Wait just long enough to catch every one :: n2<=0 & n3<=10
-> You can be fast or complete, not both. For a live map, close early. For a monthly report, wait. It's a decision for the people who use the number, so ask them.
+? Each window closes as soon as its five minutes are over. How many of the 46 events arrive too late to be counted?
+= Set the waiting time to zero. :: s1<=0
+= Find the shortest waiting time with which every event is counted. :: n2<=0 & n3<=10
+> You have to choose between a fast result and a complete one. For a live map, a short waiting time is better. For a monthly report, you can wait longer. Ask the people who use the result what they need.
 @watch
 - YDUgFeHQzJU | PyFlink Stream Processing Tutorial: Build a Real-Time Pipeline with Kafka, Redpanda and Python | Data Engineering Zoomcamp | 92
 @read
@@ -515,8 +544,8 @@ Buses send reports as they drive. Some arrive minutes late, because a bus was in
 - Confluent, Apache Kafka 101 | https://developer.confluent.io/courses/apache-kafka/events/
 - Introduction to PostGIS, a free workshop | https://postgis.net/workshops/postgis-intro/
 @code
-### Windows with a watermark
-Events arrive as (minute it happened, minute it arrived), in order of arrival. Count them in five-minute windows by when they happened. A window closes once you've seen an arrival later than its end plus \`wait\`. Anything for a closed window is dropped and counted.
+### Count events with a watermark
+Each event has two times: the minute it happened and the minute it arrived. The events are sorted by arrival. Count them in five-minute windows by the time they happened. A window closes when an event arrives later than the end of the window plus \`wait\`. Ignore events for closed windows, but count how many there are.
 --- start
 from collections import Counter
 events = [(1, 1), (3, 3), (4, 6), (6, 7), (2, 8), (9, 9), (8, 12), (11, 13), (4, 14), (13, 16), (12, 21)]
@@ -558,8 +587,8 @@ def window_counts(events, size=5, wait=2):
 for wait in (0, 2, 10):
     print("wait", wait, window_counts(events, wait=wait))
 @code numpy
-### The nearest stop, properly
-Degrees aren't metres. In Calgary a degree of longitude is about 70 km and a degree of latitude about 111 km. Write the haversine distance, then find the nearest stop. The naive version, which treats degrees as if they were square, gets this one wrong.
+### Find the nearest bus stop
+In Calgary, one degree of longitude is about 70 km and one degree of latitude is about 111 km. A calculation that treats both as equal gives a wrong result here. Write the haversine distance and use it to find the nearest stop.
 --- start
 import numpy as np
 stops = {"North stop": (51.0560, -114.0700), "East stop": (51.0500, -114.0620)}
@@ -602,8 +631,8 @@ def nearest(point, stops, distance):
 
 print("naive says", nearest(rider, stops, naive))
 print("metres says", nearest(rider, stops, metres), {n: round(float(metres(rider, p))) for n, p in stops.items()})
-@lab 5-4-streams-and-maps.ipynb | Live buses, counted in five-minute windows | 100
-Read Calgary Transit's live positions, replay them as a stream with late arrivals, and count moving buses in windows with a watermark. Then put each bus in its community with a spatial join, and see what the index saves you.
+@lab 5-4-streams-and-maps.ipynb | Count live buses in five-minute windows | 100
+You load the live positions of Calgary's buses and replay them as a stream in which some events are late. You count moving buses in windows with a watermark. Then you find out in which community each bus is and measure how much time a spatial index saves.
 @quiz
 ? You count website visits per hour by the time your server received them. A phone was offline and sends its events at noon. What goes wrong? !
 - Nothing
@@ -623,7 +652,7 @@ Read Calgary Transit's live positions, replay them as a stream with late arrival
 - A graph database
 - A CSV per player
 > Each profile is one document with whatever fields it has, and one read brings all of it. A star schema is for adding up, not for fetching one player.
-? "Find accounts connected to this one through up to four transfers." Which fits best?
+? You want to find all accounts that are connected to one account through up to four transfers. Which type of database fits best?
 - Key–value
 - Document
 + Graph
@@ -634,7 +663,7 @@ Read Calgary Transit's live positions, replay them as a stream with late arrival
 + No, a job at 8 am does the same with far less to maintain
 - Yes, streams are cheaper
 - Only on weekdays
-> How fresh data has to be depends on when someone looks. A stream runs, costs and breaks around the clock.
+> The data only has to be up to date when someone looks at it. A stream runs all the time and causes more cost and work.
 ? Two points differ by 0.01 degrees of longitude. How far apart are they?
 - About 1.1 km
 + It depends on how far north you are
@@ -642,31 +671,28 @@ Read Calgary Transit's live positions, replay them as a stream with late arrival
 - About 10 km
 > Lines of longitude meet at the poles. 0.01 degrees is 1.1 km at the equator and about 700 m in Calgary.
 @back
-Explain a watermark using the example of counting votes that arrive by post.
-> You can't wait for ever for the last envelope, and you can't close the count at midnight, because plenty are still in the post. So you say: anything postmarked by election day counts if it reaches us within five days. After that we announce the result. The longer the grace period, the more complete the count and the later the answer.
+Explain a watermark with the example of counting votes that arrive by mail.
+> You cannot wait forever for the last letter, but you also cannot stop counting on election night, because many letters are still on their way. So you decide that a vote counts if it was mailed by election day and arrives within five days. After that, you announce the result. If you wait longer, the count is more complete but the result comes later.
 `);
 
 mod(String.raw`
 5.5 | Cloud basics
-@try
-You run \`SELECT * FROM events LIMIT 10\` on a 5 TB table in a warehouse that charges by data read. What do you pay for?
-- 10 rows :: LIMIT trims what you're shown, not what's read.
-+ Up to 5 TB :: Yes. In most of these systems, all the columns get read before the limit applies. Pick columns and filter on the partition.
-- Nothing, it's a preview :: There's usually a free preview button. That isn't it.
+@intro
+Many companies rent computers and storage from a cloud provider instead of buying them. In this lesson you learn which services there are, how to run your program in a container and how to make sure that you don't get an unexpected bill.
 @idea
-### Four things you rent
-Under the hundreds of product names there are four basics:
+### What you can rent
+Cloud providers offer hundreds of products, but most belong to one of four groups:
 
-| You rent | What it is | Names you'll meet |
-| Storage | A bottomless folder with web addresses | S3, Cloud Storage, Blob Storage |
-| Computers | By the second, any size | EC2, Compute Engine, Virtual Machines |
-| Functions and containers | Your code, run when called, no computer to look after | Lambda, Cloud Run, Container Apps |
-| Warehouses | SQL over anything in storage | Redshift, BigQuery, Synapse |
+| Service | What it is | Product names |
+| Storage | Folders for files of any size | S3, Cloud Storage, Blob Storage |
+| Virtual machines | Computers that you pay for by the second | EC2, Compute Engine, Virtual Machines |
+| Functions and containers | Your code runs only when it is needed | Lambda, Cloud Run, Container Apps |
+| Data warehouses | SQL on very large tables | Redshift, BigQuery, Synapse |
 
-Storage is cheap. Computers left running aren't. Moving data out of the cloud costs money, and moving it in doesn't. Read that sentence again before choosing a provider.
+Storage is cheap. Computers that keep running become expensive. Moving data into the cloud is free, but moving it out usually costs money.
 
 ### Containers
-{{A container::Your program packed with its libraries and settings, so it runs the same on your laptop, a colleague's and a server.}} packs your code with everything it needs. A Dockerfile is the recipe:
+{{A container::A package with your program, its libraries and its settings, so that it runs in the same way on every computer.}} contains your code and everything it needs. You describe it in a Dockerfile:
 
 \`\`\`
 FROM python:3.12-slim
@@ -677,28 +703,33 @@ COPY . .
 CMD ["python", "main.py"]
 \`\`\`
 
-Copying the requirements before the code matters: Docker keeps finished layers, so changing your code doesn't reinstall every library.
+Copy the list of libraries before the rest of the code. Docker saves the result of each line, so it does not have to install all libraries again when you change your code.
 
-### Write your setup down
-If you clicked it together, nobody can rebuild it, you included. Tools such as {{Terraform::You describe the storage, databases and permissions you want in a text file, and it creates them, changes them or removes them.}} describe the setup in a file. You can review it, copy it for testing, and remove everything with one command. That last one is why students should learn it first.
+### Describe your setup in a file
+If you create everything by clicking on the provider's website, nobody can rebuild it later. With a tool such as {{Terraform::A tool that creates, changes and deletes cloud services as described in a text file.}}, you describe the storage, databases and permissions in a file. You can check it, use it again and delete everything with one command.
 
 ### Permissions
-Give every program its own identity with the least it needs: this one may read that folder, and nothing else. Never put a key in code. Never use your own admin account for a job.
+Give each program its own identity and only the permissions it needs, for example to read one folder. Never write a key into your code, and never run a job with your administrator account.
 
-### Don't get a surprise bill
-1. Set a budget alert on day one, at an amount you'd be annoyed by. Know that an alert only sends an email. It doesn't switch anything off.
-2. Where a hard cap exists, set it: a maximum number of bytes per query, a maximum number of machines.
-3. Partition by date and always filter on it.
-4. Tag everything with a project name, and delete the project when you're done.
+### Controlling the cost
+1. Create a budget alert on the first day. Note that it only sends you an email. It does not switch anything off.
+2. Where the provider offers a fixed limit, use it, for example a maximum number of bytes per query.
+3. Partition large tables by date, and always filter on the date.
+4. Create a separate project for each experiment, and delete it when you are finished.
+@try
+A table has 5 TB, and your cloud warehouse charges by the amount of data it reads. You run \`SELECT * FROM events LIMIT 10\`. For how much data do you pay?
+- 10 rows :: \`LIMIT\` reduces the number of rows you see, not the amount of data that is read.
++ Up to 5 TB :: In most of these systems, all columns are read before the limit is applied. Select only the columns you need, and filter by date.
+- Nothing, because it is only a preview :: There is usually a free preview, but it is a separate button.
 @play cloud
-In many cloud databases you pay for what a query reads. Yours runs every hour on a table with a year of data.
-? You ask for a tenth of the columns and one week of the year. What's left of the bill?
-- About 10% :: That's the columns alone. The days cut it again.
-- About 2% :: That's the days alone. The columns cut it again.
-+ Less than 1% :: A tenth of a fiftieth. The two savings multiply.
-= Ask for 10% of the columns :: s2<=0.1
-= And for only one week: 2% of the days :: s2<=0.1 & s3<=0.02
-> From \$8,640 a month to about \$17, for the same answer. Name the columns you need, and store the table so that a query can skip the days it doesn't need. \`SELECT *\` is how people get surprise bills.
+A query runs every hour on a table with one year of data, and you pay for the amount of data it reads. The sliders set the size of the table and which share of the columns and days the query needs. The bars show the cost per month.
+? You select a tenth of the columns and one week of the year. How much of the original cost is left?
+- About 10% :: This is the effect of the columns alone. The filter on the days reduces it further.
+- About 2% :: This is the effect of the days alone. Selecting fewer columns reduces it further.
++ Less than 1% :: One tenth of about one fiftieth. The two savings are multiplied.
+= Set the columns to 10%. :: s2<=0.1
+= Keep this and set the days to 2%, which is about one week. :: s2<=0.1 & s3<=0.02
+> The monthly cost goes down from \$8,640 to about \$17, for the same answer. Always name the columns you need instead of writing \`SELECT *\`, and store large tables so that a query can skip the days it does not need.
 @watch
 - k81mLJVX08w | BigQuery Best Practices | Data Engineering Zoomcamp | 3
 - s2bOYDCKl_M | Terraform Primer | Data Engineering Zoomcamp | 10
@@ -708,8 +739,8 @@ In many cloud databases you pay for what a query reads. Yours runs every hour on
 - Zoomcamp 2026, Docker and Terraform | https://github.com/DataTalksClub/data-engineering-zoomcamp/tree/main/cohorts/2026/01-docker-terraform
 - Docker's own getting-started guide | https://docs.docker.com/get-started/
 @code
-### What will it cost?
-A warehouse charges by terabyte read. Work out the monthly price of a dashboard before anyone builds it.
+### Estimate the cost of a dashboard
+A data warehouse charges for each terabyte that is read. Calculate the monthly cost of a dashboard before it is built.
 --- start
 def monthly_cost(table_tb, columns_used, columns_total, days_asked, days_stored,
                  runs_per_day, price_per_tb=6.25, free_tb=1.0):
@@ -736,16 +767,16 @@ def monthly_cost(table_tb, columns_used, columns_total, days_asked, days_stored,
 lazy = monthly_cost(2, 40, 40, 730, 730, 24)
 careful = monthly_cost(2, 4, 40, 7, 730, 24)
 print(f"SELECT * every hour: {lazy:,.0f} dollars. Four columns, last week only: {careful:,.2f} dollars.")
-@todo The same job in the cloud, with a spending cap
-BigQuery has a sandbox that needs no credit card. It gives you 10 GB of storage and 1 TB of queries a month, and tables expire after 60 days.
+@todo Run a query in the cloud with a cost limit
+BigQuery has a free version, the sandbox, which does not need a credit card. It includes 10 GB of storage and 1 TB of queries per month. Tables are deleted after 60 days.
 
 1. Open BigQuery in the Google Cloud console, create a project and accept the sandbox.
-2. In the public dataset \`austin_311\`, find the table \`311_service_requests\`. Before running anything, look at the size estimate at the top right of the editor.
-3. Write a query for requests per month. Note the estimate. Now try \`SELECT *\` and look again.
-4. Under query settings, set "maximum bytes billed" to 100 MB, and run the \`SELECT *\`. It should refuse. That refusal is what you came for.
-5. Load your own Parquet file from lab 5.1 or 5.2, partition it by day, and compare the estimate for one week with the estimate for all of it.
-6. Pack the loader from 5.2 in a container with the Dockerfile above, and run it with \`docker run\`. If you have a card and want to go on, Cloud Run can run it on a schedule.
-7. Write three sentences in your repo: what it read, what it would cost at 100 times the size, and what you'd change.
+2. Find the public dataset \`austin_311\` and its table \`311_service_requests\`. Before you run a query, look at the size estimate at the top right of the editor.
+3. Write a query that counts the requests per month, and note the estimate. Then write \`SELECT *\` and compare the estimate.
+4. In the query settings, set "maximum bytes billed" to 100 MB and run the \`SELECT *\` query. BigQuery should refuse to run it, which shows that the limit works.
+5. Upload your own Parquet file from lesson 5.1 or 5.2 and partition it by day. Compare the estimate for one week with the estimate for the whole table.
+6. Put the loader from lesson 5.2 into a container with the Dockerfile above and run it with \`docker run\`. If you have a credit card and want to continue, you can schedule it with Cloud Run.
+7. Write three sentences in your repository: how much data your query read, what it would cost with 100 times as much data, and what you would change.
 @quiz
 ? A budget alert fires at \$50. What happens to your running machines? !
 - They stop
@@ -778,6 +809,6 @@ BigQuery has a sandbox that needs no credit card. It gives you 10 GB of storage 
 - It avoids permissions
 > The setup is a file, so changes can be reviewed and undone, and one command removes everything when you're finished.
 @back
-A friend wants to "learn cloud" and is scared of a huge bill. What do you tell them?
-> Start with something that doesn't take a card at all, like the BigQuery sandbox. When you do add a card, set a budget alert first, cap what a single query can read, and make one project per experiment so you can delete the whole thing afterwards. Bills come from machines left running and queries that read everything, and both are easy to avoid.
+A friend wants to learn about the cloud but is afraid of a very high bill. What advice do you give?
+> Begin with a service that does not need a credit card, such as the BigQuery sandbox. When you add a card later, first create a budget alert and set a limit for the amount of data per query. Use a separate project for each experiment and delete it afterwards. High bills usually come from computers that keep running and from queries that read complete tables, and you can avoid both.
 `);

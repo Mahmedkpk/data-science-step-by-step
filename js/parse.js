@@ -59,7 +59,7 @@
   }
 
   function sections(text) {
-    const parts = text.replace(/^\s+/, '').split(/\n@(?=[a-z])/), secs = {};
+    const parts = text.replace(/^\s+/, '').split(/\n@(?=[a-z]+(?:[ \n]|$))/), secs = {};
     parts.slice(1).forEach((p) => { const nl = p.indexOf('\n'), head = (nl < 0 ? p : p.slice(0, nl)).trim(), sp = head.indexOf(' '); const name = sp < 0 ? head : head.slice(0, sp); (secs[name] = secs[name] || []).push({ arg: sp < 0 ? '' : head.slice(sp + 1).trim(), body: nl < 0 ? '' : p.slice(nl + 1).replace(/\s+$/, '') }); });
     return { head: parts[0].trim(), secs };
   }
@@ -83,6 +83,7 @@
     const list = (n) => (one(n) ? one(n).body.split('\n').filter((l) => l.startsWith('- ')).map((l) => l.slice(2).split(' | ').map((x) => x.trim())) : []);
     if (one('try')) { const ls = one('try').body.split('\n'); m.try = { q: ls.filter((l) => !/^[-+] /.test(l)).join(' ').trim(), a: opts(ls) }; }
     if (one('idea')) m.idea = one('idea').body;
+    if (one('intro')) m.intro = one('intro').body;
     if (one('play')) m.play = play(one('play'));
     m.watch = list('watch').map(([v, t, who, min, how]) => ({ v, t, who, min: +min || 0, link: how === 'link' }));
     m.read = list('read').map(([t, u]) => ({ t, u }));

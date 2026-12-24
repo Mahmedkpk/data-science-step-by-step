@@ -30,12 +30,12 @@
       s += `<text x="0" y="14">${c.y}</text><text x="${(L + W - S) / 2}" y="${H - 4}" text-anchor="middle">${c.x}</text>`;
       c.xs.forEach((t, i) => { if (i % every === 0) s += `<text x="${x(i)}" y="${H - B + 20}" text-anchor="middle">${t}</text>`; });
       s += `<path d="${path(G)}" class="yours"/>`;
-      if (shown) { let a = y(G[n - 1]), b = y(c.ys[n - 1]); if (Math.abs(a - b) < 18) { const m = (a + b) / 2, up = a <= b ? 1 : -1; a = m - 9 * up; b = m + 9 * up; } s += `<path d="${path(c.ys)}" pathLength="1" class="real"/><text x="${x(n - 1) + 9}" y="${a + 5}" class="b">You</text><text x="${x(n - 1) + 9}" y="${b + 5}" class="b">Real</text>`; }
+      if (shown) { let a = y(G[n - 1]), b = y(c.ys[n - 1]); if (Math.abs(a - b) < 18) { const m = (a + b) / 2, up = a <= b ? 1 : -1; a = m - 9 * up; b = m + 9 * up; } s += `<path d="${path(c.ys)}" pathLength="1" class="real"/><text x="${x(n - 1) + 9}" y="${a + 5}" class="b">You</text><text x="${x(n - 1) + 9}" y="${b + 5}" class="b">Correct</text>`; }
       c.xs.forEach((t, i) => {
         const v = G[i], at = y(v === null ? c.ys[c.given] : v);
         s += i === c.given ? `<circle cx="${x(i)}" cy="${at}" r="6" class="fi"/>${shown ? '' : `<text x="${x(i)}" y="${at + 24}" text-anchor="${i ? 'middle' : 'start'}" class="b">${show(v)}</text>`}` : `<g data-i="${i}"${shown ? '' : ' tabindex="0" role="slider" aria-orientation="vertical"'} aria-label="${c.y} at ${String(t).replace('−', 'minus ')}" aria-valuemin="${c.lo}" aria-valuemax="${c.hi}" aria-valuenow="${Math.round(v === null ? c.ys[c.given] : v)}" aria-valuetext="${v === null ? 'not drawn yet' : show(v)}"><circle cx="${x(i)}" cy="${at}" r="10" class="halo"/><circle cx="${x(i)}" cy="${at}" r="${v === null ? 2.5 : 4}" class="dot"/></g>`;
       });
-      if (left() === n - 1) s += `<text x="${(L + W - S) / 2}" y="${H - B - 24}" text-anchor="middle" class="b">Drag across to draw your line</text>`;
+      if (left() === n - 1) s += `<text x="${(L + W - S) / 2}" y="${H - B - 24}" text-anchor="middle" class="b">Drag from left to right to draw your line</text>`;
       const f = document.activeElement && svg.contains(document.activeElement) ? document.activeElement.dataset.i : null; svg.innerHTML = s; if (f) { const g = svg.querySelector(`[data-i="${f}"]`); if (g) g.focus(); }
     }
     let quiet = () => {}; const put = (e) => {
@@ -52,14 +52,14 @@
   }
 
   /* A line to draw on its own, without a figure behind it: { q, curve, say }. say gets the line that was drawn and answers in words. */
-  const sketch = (p) => `<div class="guess" data-sketch><p class="ask">${inline(p.q)}</p><div class="fig wide sheet"><div></div></div><div class="row"><button type="button" class="btn" data-show>Show the real line</button><button type="button" class="btn" data-again hidden>Draw again</button></div><p class="err" role="status"></p><div class="found" role="status"></div></div>`;
+  const sketch = (p) => `<div class="guess" data-sketch><p class="ask">${inline(p.q)}</p><div class="fig wide sheet"><div></div></div><div class="row"><button type="button" class="btn" data-show>Show the correct line</button><button type="button" class="btn" data-again hidden>Draw again</button></div><p class="err" role="status"></p><div class="found" role="status"></div></div>`;
   function wireSketch(root, p) {
     const c = p.curve, show = $('[data-show]', root), again = $('[data-again]', root), e = $('.err', root), out = $('.found', root); let pad;
     const fresh = () => { const host = document.createElement('div'); $('.sheet', root).replaceChildren(host); pad = sheet(host, c); pad.touched(() => { e.textContent = ''; }); out.innerHTML = ''; }; fresh();
     show.addEventListener('click', () => { if (pad.left()) { e.textContent = empty(pad.left(), c); return; } const off = pad.off(), G = pad.reveal(); out.innerHTML = `<div class="say"><p>${inline(p.say(G, Math.round(off / 50) * 50))}</p><p class="sm">${inline(p.from)}</p></div>`; show.hidden = true; again.hidden = false; again.focus({ preventScroll: true }); });
     again.addEventListener('click', () => { fresh(); again.hidden = true; show.hidden = false; show.focus({ preventScroll: true }); });
   }
-  const empty = (n, c) => (n === c.xs.length - 1 ? 'Draw your line first.' : `Draw all the way across. ${n} ${n === 1 ? 'place is' : 'places are'} still empty.`);
+  const empty = (n, c) => (n === c.xs.length - 1 ? 'Draw your line first, then compare it.' : `Draw all the way across. ${n} ${n === 1 ? 'place is' : 'places are'} still empty.`);
 
   /* ---------- the box around a figure ---------- */
   const box = (p) => `<div class="many short" data-guess><div class="prose short">${md(p.body)}</div><div class="guess"></div><div data-fig="${p.fig}" hidden></div><div class="found" role="status"></div></div>`;
@@ -70,33 +70,33 @@
     const presses = [];
     function open() { // the figure appears, with the things to find out next to its controls
       if (made) return; made = true; fig.hidden = false; const f = window.FIGS[p.fig]; window.mountFig(fig, f);
-      const ctl = $('.ctl', fig), list = document.createElement('div'); list.className = 'finds'; list.innerHTML = `<h3 tabindex="-1" id="${id}-f">Find out</h3><ul aria-labelledby="${id}-f">${p.finds.map((x, i) => `<li data-n="${i}"><i aria-hidden="true">${icon('check')}</i><span>${inline(x.t)}<span class="vh"></span></span></li>`).join('')}</ul>`; ctl.prepend(list); marks();
+      const ctl = $('.ctl', fig), list = document.createElement('div'); list.className = 'finds'; list.innerHTML = `<h3 tabindex="-1" id="${id}-f">Your tasks</h3><ul aria-labelledby="${id}-f">${p.finds.map((x, i) => `<li data-n="${i}"><i aria-hidden="true">${icon('check')}</i><span>${inline(x.t)}<span class="vh"></span></span></li>`).join('')}</ul>`; ctl.prepend(list); marks();
       const btns = $$('.row .btn', ctl); btns.forEach((b, i) => { presses[i] = 0; b.addEventListener('click', () => { presses[i]++; }); });
-      let due = 0; const look = () => { cancelAnimationFrame(due); due = requestAnimationFrame(() => { const v = reading(fig, presses); let more = false; p.finds.forEach((x, i) => { if (!seen.has(i) && x.c.every((c) => holds(v, c))) { seen.add(i); more = true; } }); if (!more) return; marks(); if (seen.size === p.finds.length) { finish(true); } else announce(`Found, ${seen.size} of ${p.finds.length}`); }); };
+      let due = 0; const look = () => { cancelAnimationFrame(due); due = requestAnimationFrame(() => { const v = reading(fig, presses); let more = false; p.finds.forEach((x, i) => { if (!seen.has(i) && x.c.every((c) => holds(v, c))) { seen.add(i); more = true; } }); if (!more) return; marks(); if (seen.size === p.finds.length) { finish(true); } else announce(`Task ${seen.size} of ${p.finds.length} completed`); }); };
       ['input', 'click', 'keydown', 'change'].forEach((t) => fig.addEventListener(t, look));
     }
-    const marks = () => $$('.finds li', fig).forEach((li, i) => { const on = seen.has(i); li.classList.toggle('d', on); $('.vh', li).textContent = on ? ', found' : ''; });
+    const marks = () => $$('.finds li', fig).forEach((li, i) => { const on = seen.has(i); li.classList.toggle('d', on); $('.vh', li).textContent = on ? ', completed' : ''; });
     function finish(fresh) {
       const g = guess, right = g && g.ok; found.innerHTML = `<div class="say${g && !g.skip ? (right ? ' right' : ' wrong') : ''}">${g && !g.skip ? `<p><b class="${right ? 'ok' : 'no'}">${g.head}</b> ${g.reply ? inline(g.reply) : ''}</p>` : ''}<p>${inline(p.why)}</p></div>`;
       if (window.courseMath) window.courseMath(found); if (fresh && onDone) onDone();
     }
     const made1 = (g, focus = true) => { guess = g; if (onGuess) onGuess(g); told(); open(); if (focus) { const h = $(`#${id}-f`, fig); h.scrollIntoView({ block: 'nearest' }); h.focus({ preventScroll: true }); const r = fig.getBoundingClientRect(); if (r.top < 0 || r.top > innerHeight * .6) root.scrollIntoView({ block: 'start' }); } };
-    const told = () => { if (p.draw && pad) { $$('.row, .err', ask).forEach((x) => x.remove()); return; } ask.innerHTML = guess && !guess.skip ? `<p class="yours"><span>${p.q ? inline(p.q) : ''}</span><b>Your guess: ${inline(guess.t)}</b></p>` : ''; };
+    const told = () => { if (p.draw && pad) { $$('.row, .err', ask).forEach((x) => x.remove()); return; } ask.innerHTML = guess && !guess.skip ? `<p class="yours"><span>${p.q ? inline(p.q) : ''}</span><b>Your answer: ${inline(guess.t)}</b></p>` : ''; };
     function question() {
-      const skip = '<button type="button" class="link" data-skip>Skip the guess</button>';
+      const skip = '<button type="button" class="link" data-skip>Skip the question</button>';
       if (p.draw) {
         fig.hidden = false; const f = window.FIGS[p.fig]; window.mountFig(fig, f); const c = fig.curve(); fig.replaceChildren(); fig.className = ''; fig.hidden = true; // only to read the real line
-        ask.innerHTML = `<p class="ask">${inline(p.q)}</p><div class="fig wide sheet"><div></div></div><div class="row far"><button type="button" class="btn main" data-show aria-describedby="${id}-e">Show the real line</button>${skip}</div><p class="err" id="${id}-e" role="status"></p>`;
+        ask.innerHTML = `<p class="ask">${inline(p.q)}</p><div class="fig wide sheet"><div></div></div><div class="row far"><button type="button" class="btn main" data-show aria-describedby="${id}-e">Show the correct line</button>${skip}</div><p class="err" id="${id}-e" role="status"></p>`;
         pad = sheet($('.sheet > div', ask), c); const e = $('.err', ask); pad.touched(() => { e.textContent = ''; });
-        $('[data-show]', ask).addEventListener('click', () => { const n = pad.left(); if (n) { e.textContent = empty(n, c); return; } const off = Math.round(pad.off()); pad.reveal(); made1({ t: 'a line', ok: off <= 5, head: off <= 5 ? 'Close.' : 'Not this one.', reply: `Your line was ${off} ${c.off} off on average.` }, false); announce(`Your line was ${off} ${c.off} off on average. The figure is open now.`); $('.finds h3', fig).focus({ preventScroll: true }); });
+        $('[data-show]', ask).addEventListener('click', () => { const n = pad.left(); if (n) { e.textContent = empty(n, c); return; } const off = Math.round(pad.off()); pad.reveal(); made1({ t: 'a line', ok: off <= 5, head: off <= 5 ? 'Close.' : 'Not correct.', reply: `Your line was ${off} ${c.off} off on average.` }, false); announce(`Your line was ${off} ${c.off} off on average. The figure is open now.`); $('.finds h3', fig).focus({ preventScroll: true }); });
       } else if (p.num) {
         const m = p.num, mid = Math.round((m.lo + m.hi) / 2 / m.step) * m.step, say = (v) => m.say.replace('{}', (+v).toLocaleString());
-        ask.innerHTML = `<div class="dial"><label for="${id}-n"><span class="ask">${inline(p.q)}</span><output>${say(mid)}</output></label><input id="${id}-n" type="range" min="${m.lo}" max="${m.hi}" step="${m.step}" value="${mid}" aria-valuetext="${esc(say(mid))}"></div><div class="row far"><button type="button" class="btn main" data-ok>That’s my guess</button>${skip}</div>`;
+        ask.innerHTML = `<div class="dial"><label for="${id}-n"><span class="ask">${inline(p.q)}</span><output>${say(mid)}</output></label><input id="${id}-n" type="range" min="${m.lo}" max="${m.hi}" step="${m.step}" value="${mid}" aria-valuetext="${esc(say(mid))}"></div><div class="row far"><button type="button" class="btn main" data-ok>Check my answer</button>${skip}</div>`;
         const r = $('input', ask); r.addEventListener('input', () => { $('output', ask).textContent = say(r.value); r.setAttribute('aria-valuetext', say(r.value)); });
-        $('[data-ok]', ask).addEventListener('click', () => { const v = +r.value, ok = Math.abs(v - m.truth) <= m.near; made1({ t: say(v), ok, head: v === m.truth ? 'Exactly right.' : ok ? 'Close.' : 'Not this one.', reply: v === m.truth ? '' : `You said ${say(v)}. It’s ${m.real}.` }); });
+        $('[data-ok]', ask).addEventListener('click', () => { const v = +r.value, ok = Math.abs(v - m.truth) <= m.near; made1({ t: say(v), ok, head: v === m.truth ? 'Correct.' : ok ? 'Close.' : 'Not correct.', reply: v === m.truth ? '' : `You said ${say(v)}. The answer is ${m.real}.` }); });
       } else {
         ask.innerHTML = `<p class="ask" id="${id}-q">${inline(p.q)}</p><div class="opts" role="group" aria-labelledby="${id}-q">${p.a.map((a, i) => `<button type="button" class="opt" data-i="${i}"><span>${inline(a.t)}</span></button>`).join('')}</div><div class="row">${skip}</div>`;
-        $('.opts', ask).addEventListener('click', (e) => { const o = e.target.closest('.opt'); if (!o) return; const a = p.a[+o.dataset.i]; made1({ t: a.t, ok: a.ok, head: a.ok ? 'You guessed right.' : 'Not this one.', reply: a.ok ? a.f : `You said “${a.t}”. ${a.f}` }); });
+        $('.opts', ask).addEventListener('click', (e) => { const o = e.target.closest('.opt'); if (!o) return; const a = p.a[+o.dataset.i]; made1({ t: a.t, ok: a.ok, head: a.ok ? 'Correct.' : 'Not correct.', reply: a.ok ? a.f : `You said “${a.t}”. ${a.f}` }); });
       }
       $('[data-skip]', ask).addEventListener('click', () => { pad = null; made1({ skip: 1 }); });
     }

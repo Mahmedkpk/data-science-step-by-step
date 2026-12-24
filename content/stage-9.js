@@ -1,173 +1,177 @@
 mod(String.raw`
 9.2 | Portfolio
-@try
-A hiring manager opens your GitHub. How long before they decide whether to keep reading?
-- Ten minutes, they'll read the code :: Almost nobody opens the code first.
-+ About a minute :: So the first screen has to say what you found and why it matters. The code is there for those who stay.
-- They won't look :: Some won't. Those who do are the ones worth writing for.
+@intro
+You have completed several projects. Now you present them so that employers understand quickly what you can do. In this lesson you choose your three best projects and write a one-page case study for each.
 @idea
-You've built six projects and a capstone. Show three. Pick the ones closest to the job you want, and make each one easy to judge.
+### Which projects to show
+Choose the three projects that fit the job you want. A small number of good projects makes a better impression than a long list.
 
-### What each case study needs
-1. **A headline with the result.** "Alberta's power demand, forecast a day ahead with a typical miss of 1.8%" beats "Time series project".
-2. **The one chart that proves it.** At the top.
-3. **What you were trying to decide**, and for whom.
-4. **What was hard**, and what you did about it. This is the part interviewers ask about.
-5. **What you'd do next**, and what could be wrong.
-6. **Links**: live version, code, data.
+### What a case study contains
+1. **A title with the result.** "Alberta's power demand, forecast one day ahead with a typical error of 1.8%" says more than "Time series project".
+2. **The most important chart**, near the top.
+3. **The question** you wanted to answer, and for whom.
+4. **What was difficult**, and how you solved it. Interviewers often ask about this.
+5. **What you would do next**, and what could be wrong with the result.
+6. **Links** to the live version, the code and the data.
 
-Keep it to one page. Use the [case-study template](#portfolio).
+Keep it to one page. You can use the [case-study template](#portfolio).
 
-### Make the repo match
-- README first: headline, chart, how to run it. No badges nobody reads.
-- It runs from a fresh clone.
-- Notebooks have been restarted and run in order.
-- No keys, no private data, no 300 MB files.
-- Commit messages that read like a story.
+### Preparing the repository
+- The README begins with the title and the chart and explains how to run the project.
+- The project runs after a fresh download.
+- Notebooks have been restarted and run from top to bottom.
+- There are no keys, private data or very large files in it.
 
 ### What to leave out
-Course exercises everyone has done, unless you took them somewhere new. Skill bars. "Passionate about data." A certificate wall. If a project isn't good, removing it raises the average.
+Leave out exercises that everyone in a course has done, bars that show your skill level, long lists of certificates and general statements such as "passionate about data". If a project is weak, it is better not to show it.
 
-### Say who did what
-For group work, write one line about your part. For work where AI helped, say how, and be ready to explain every line. People who hire can tell, and they mind being fooled far more than they mind the help.
-@todo Three case studies, one page each
-1. List your finished projects. Next to each, write the sentence you'd want a stranger to remember. Cut to three.
-2. Write each one with the [template](#portfolio). Start with the headline and the chart.
-3. Give each repo a README that opens with the same headline and chart.
-4. Add the links on your [progress page](#progress), then put the three on your own site, best first.
-5. Ask two people, one technical and one not, to look for 60 seconds and tell you what you found. If they can't, rewrite the headline.
-6. Add one line under your name on GitHub and LinkedIn: what you do, for whom, with a link to the best one.
+### Your own contribution
+If you worked in a group, write one line about your part. If you used AI, say how, and make sure that you can explain every line of the code. Be honest about it, because interviewers will ask.
+@try
+A hiring manager opens your GitHub page. How long do they probably look at it before they decide whether to read on?
+- Ten minutes, because they read the code :: Very few people look at the code first.
++ About a minute :: The top of the page should therefore show what you found and why it matters. Those who are interested can then look at the code.
+- They don't look at it at all :: Some don't, but you prepare the page for those who do.
+@todo Write three case studies
+1. Make a list of your completed projects. Write next to each one the sentence that people should remember. Then choose three.
+2. Write one page about each project with the [template](#portfolio). Begin with the title and the chart.
+3. Give each repository a README that begins with the same title and chart.
+4. Add the links on your [progress page](#progress). Then add the three projects to your own website, with the best one first.
+5. Ask two people, one with and one without technical knowledge, to read each page for one minute and tell you what you found out. If they can't, improve the title.
+6. Add one line below your name on GitHub and LinkedIn that says what you do, with a link to your best project.
 @quiz
 ? Which headline works best?
 - Customer Churn Prediction using XGBoost
 - My ML project
 + Which gym members will quit next month? Calling the top 50 catches 30 of them
 - Churn analysis v2
-> It asks a question a stranger understands and answers it with a number. The others name a tool or a topic.
+> Everyone understands the question, and the title gives a result with a number. The others only name a tool or a topic.
 ? You have seven projects. How many do you show?
 - All seven
 + The best three, chosen for the job
 - One
 - As many as fit on the page
-> People remember your weakest project as well as your best. Three that fit the job say more than seven that don't.
+> Three good projects that fit the job make a better impression than seven of mixed quality.
 ? What do interviewers most often want to talk about?
 - The library versions
 - The accuracy
 + What went wrong and what you did about it
 - The colour scheme
-> Anyone can list libraries. How you dealt with a problem shows how you'll work.
+> How you solved a problem shows them how you will work in the job. A list of tools does not.
 ? A team of four built it. What do you write?
 - Nothing, it's understood
 + One line saying which part was yours
 - "We did everything together"
 - Only your name
-> It's honest, and it answers the question before it's asked. Be ready to explain the rest too.
+> This is honest and answers a question that interviewers often ask. You should also be able to explain the other parts.
 @back
-Tell the story of your best project out loud in 60 seconds. Then write down what you said.
-> Calgary gets about 1,700 service requests a day in early summer, and some take months. I wanted to know which ones will drag on, on the day they come in. The obvious approach was accurate and useless, because it learned from a column that's only filled in later. Once I fixed that, a plain table of how late each kind of request usually runs did as well as the fancy models, until I added how each department had been doing lately. Chase the 40 most likely to stall each morning, and about 36 of them really would've been late.
+Describe your best project in about one minute. Say it out loud first, and then write down what you said.
+> In early summer, Calgary gets about 1,700 service requests a day, and some take months. I wanted to find out on the first day which requests will take very long. My first model had excellent results, but only because it used a column that is filled in later. After I had corrected this, a simple table with the usual delay for each type of request was as good as the complicated models. The results only improved when I added how each department had been doing recently. If the team checks the 40 requests with the highest scores each morning, about 36 of them really will be late.
 `);
 
 mod(String.raw`
 9.3 | Interview practice
-@try
-"How would you measure whether our new homepage is better?" What's the best first sentence?
-- "I'd run a t-test." :: On what? You'd be answering a question nobody's asked yet.
-- "I'd use machine learning." :: Please don't.
-+ "Better for whom, and what do we want people to do there?" :: Yes. Ask before you solve. They're watching how you think, not whether you know a test.
+@intro
+Interviews for data jobs usually have several parts, such as SQL questions, statistics and a case study. In this lesson you learn what to expect in each part and how to prepare for it.
 @idea
-### What you'll meet
-| Round | What they look for | How to practise |
-| SQL | Joins, groups, windows, without panic | The [forty queries](#m2-1), against the clock |
-| Statistics | Plain explanations of p-values, intervals, power | The "Explain it back" steps |
-| Modelling | Choosing, validating, noticing leaks | Stage 4 quizzes, out loud |
-| Case | Turning a vague question into a plan | The case set, 15 minutes each |
-| Project | Depth, honesty, what you learned | Your 60-second story, then five "why?" questions |
-| Behaviour | How you work with people | Four real stories, written down |
+### The parts of an interview
+| Part | What they want to see | How to practise |
+| SQL | Joins, groups and window functions | The [forty SQL questions](#m2-1) |
+| Statistics | Simple explanations of p-values, intervals and power | The "Explain it" steps of module 1 and 3 |
+| Modelling | Choosing and testing models, recognizing leakage | The quizzes of module 4 |
+| Case study | Turning an unclear question into a plan | The case questions in the interview practice |
+| Your projects | What you did and what you learned | Your one-minute description and follow-up questions |
+| Behaviour | How you work with others | Four stories from your experience |
 
-### A shape for case questions
-1. **Clarify.** Who's asking, what will they decide, what does success look like?
-2. **Measure.** One number that decides, and two that mustn't get worse.
-3. **Data.** What you'd need, what you'd check first.
-4. **Method.** The simple version. Then what you'd do if it isn't enough.
-5. **Risks.** What could fool you.
-6. **Answer.** What you'd recommend, and what would change your mind.
+### How to answer a case question
+1. **Ask questions.** Who needs the answer, what will they decide, and what would be a success?
+2. **Choose the metric.** Name one number that decides, and two that must not become worse.
+3. **Describe the data.** Which data do you need, and what would you check first?
+4. **Explain the method.** Begin with a simple one. Then say what you would do if it is not enough.
+5. **Name the risks.** What could lead to a wrong result?
+6. **Give a recommendation**, and say what would change your mind.
 
-Say it as you go. Silence is the only thing they can't mark.
+Say what you are thinking while you work on the question, because the interviewers want to follow your reasoning.
 
-### When you don't know
-"I haven't used that. Here's how I'd find out, and here's the closest thing I have done." It's a good answer, and it's rarer than you'd think.
+### When you don't know something
+Say so, describe the most similar thing you have done and explain how you would find out. For example: "I have not used this tool yet, but I have worked with a similar one. I would begin with its documentation and a small test."
 
-### Four stories
-Write these once and reuse them for every "tell me about a time" question: something that went wrong and your part in it, a disagreement and how it ended, something you did without being asked, something you had to learn fast. Situation in two sentences, what you did in four, how it ended in one.
-@todo Eight timed mock interviews
-Use the [practice sets](#interview): eight sets of five questions, with a clock and answers to compare with.
-
-1. Do one set a day. Stand up and answer out loud. It feels silly, and it's the whole point.
-2. Record two of them on your phone. Listen for the moment you started waffling.
-3. Mark each answer: got it, half, no. Redo the "no" pile three days later.
-4. Do two sets with another person playing the interviewer. Ask them to interrupt.
-5. Before any real interview, read the job ad and guess five questions. You'll get three of them.
+### Four stories to prepare
+Many interviews include questions such as "tell me about a time when something went wrong". Write down four stories: something that went wrong and your part in it, a disagreement and how you solved it, something you did without being asked, and something you had to learn quickly. Use two sentences for the situation, four for what you did and one for the result.
+@try
+An interviewer asks: "How would you measure whether our new homepage is better?" What is the best way to begin?
+- "I would use a t-test." :: It is too early for this. You don't know yet what should be measured.
+- "I would use machine learning." :: This question does not need a model.
++ "Who is the homepage for, and what should people do there?" :: Interviewers want to see that you understand the question before you choose a method.
 @read
 - DataLemur, SQL and statistics questions, free set | https://datalemur.com/
 - Introduction to Machine Learning Interviews, Chip Huyen | https://huyenchip.com/ml-interviews-book/
 - Trustworthy Online Controlled Experiments, extra material | https://experimentguide.com/
+@todo Take eight practice interviews
+The [interview practice](#interview) has eight topics with five questions each. A timer shows how long you speak, and you can compare your answer with an example.
+
+1. Do one topic per day. Stand up and answer out loud, as you would in a real interview.
+2. Record two of them with your phone and listen to your answers.
+3. Mark each answer as good, partly good or not good. Repeat the ones that were not good three days later.
+4. Do two topics with another person who plays the interviewer and asks follow-up questions.
+5. Before a real interview, read the job ad and write down five questions that you expect.
 @quiz
 ? An interviewer asks for something you've never used. What's best?
-- Bluff
-- "I don't know." Full stop
+- Pretend that you know it
+- Say "I don't know" and nothing else
 + Say so, describe the nearest thing you've done, and how you'd learn it
 - Change the subject
-> Interviewers expect gaps. They want to see how you'd close one, and a bluff ends the trust.
+> Interviewers know that nobody knows everything. They want to see how you learn something new. If you pretend, they will probably notice.
 ? You've been given a case and 15 minutes. What do you do with the first two?
 - Start writing code
 + Ask what will be decided and what success looks like
 - List every model you know
 - Estimate the salary
-> A good answer to the wrong question scores nothing. Two minutes of questions set up the other thirteen.
+> If you misunderstand the question, a good solution does not help. Use the first two minutes to find out what is needed.
 ? You notice halfway through that your SQL is wrong. What do you do?
 - Hope they don't see it
 + Say it, explain what's wrong, and fix it
 - Start again without a word
 - Blame the schema
-> Everyone makes mistakes in SQL. Finding your own and saying so is what they'd want from a colleague.
+> Everyone makes mistakes in SQL. Interviewers like it when you find your own and correct them openly.
 ? "What's your weakness?" Which answer works?
 - "I'm a perfectionist"
 - "None"
 + A real one, what it's cost you, and what you do about it now
 - A strength in disguise
-> A real weakness with a real remedy shows you can judge yourself. They've heard the stock answers many times.
+> A real weakness, together with what you do about it, shows that you can judge yourself. The usual answers do not tell them anything.
 @back
-Write the story of something that went wrong on a project, in seven sentences: two for the situation, four for what you did, one for how it ended.
-> We were three days from handing in a forecast when I saw its error was suspiciously low. I'd used the day's average temperature, which nobody has in the morning. I told the team that evening, before I had a fix. I rebuilt the column from the forecast weather instead of the real weather. I reran every score and marked the old ones as wrong. I added a check that fails if any column is dated after the forecast. Our error went up by a third, and the client said it was the first number they'd trusted.
+Write about something that went wrong in a project, in seven sentences: two about the situation, four about what you did and one about the result.
+> Three days before we had to deliver a forecast, I noticed that its error was unusually low. I had used the average temperature of the day, which nobody knows in the morning. I told the team on the same evening, although I had no solution yet. I replaced the column with the temperature from the weather forecast. I calculated all results again and marked the old ones as wrong. I also added a check that stops the program if a column contains information from after the time of the forecast. Our error became a third larger, and the client said that it was the first number they could rely on.
 `);
 COURSE.caseStudy = {
-  how: `### The order that works
-1. **The headline** is a finding with a number in it. If you can't write one, the project isn't finished.
-2. **The chart** goes right under it. One, with a title that says what it shows.
-3. **The question**: who needed to decide what?
-4. **What you did**, in four or five sentences. Name the tools once.
-5. **What was hard.** Pick one thing and be specific. This is where people see how you think.
-6. **What it's worth**, and what could be wrong with it.
-7. **Links.**
+  how: `### Structure
+1. **Title**: your main result, including a number.
+2. **Chart**: the most important one, with a title that says what it shows.
+3. **Question**: who had to decide something, and what?
+4. **What you did**, in four or five sentences. Mention each tool only once.
+5. **What was difficult**: describe one specific problem and how you solved it.
+6. **What the result is worth**, and what could be wrong with it.
+7. **Links** to the live version, the code and the data.
 
-### Test it
-Show it to someone for 60 seconds, take it away, and ask what you found. If they say "something about buses", rewrite the headline.
+### Test your page
+Show the page to someone for one minute. Then ask what you found out. If the person cannot tell you, improve the title.
 
-### Words to cut
-"Leveraged", "robust", "cutting-edge", "passionate". Also "I used Python", unless the job ad asks for it. Say what you found instead.`,
-  template: `# [What you found, with a number in it]
+### What to avoid
+Avoid words such as "leveraged", "robust", "cutting-edge" and "passionate". Do not write a long list of tools. Say what you found out.`,
+  template: `# [Your main result, with a number]
 
-[The one chart. Its title says the finding.]
+[The most important chart. Its title says the result.]
 
 **The question.** [Who] needed to decide [what]. Until now they [guessed / used last year / did nothing].
 
-**The data.** [Source, size, period]. [The one thing about it that readers should know.]
+**The data.** [Source, size, period]. [One important fact about the data.]
 
-**What I did.** [Four or five sentences. The simple version first, then what you added and why.]
+**What I did.** [Four or five sentences. Begin with the simple version, then say what you added and why.]
 
-**What was hard.** [One specific problem, how you noticed it, what you did about it.]
+**What was difficult.** [One specific problem, how you noticed it and how you solved it.]
 
-**What it's worth.** [In minutes, dollars or decisions. Compare with doing nothing or with the simplest rule.]
+**What the result is worth.** [In minutes, dollars or better decisions, compared with the simplest method.]
 
 **What could be wrong.** [The assumption you're least sure of, and how you'd check it.]
 

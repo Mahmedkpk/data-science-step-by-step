@@ -1,58 +1,74 @@
 mod(String.raw`
 2.1 | SQL and databases
-@try
-\`SELECT COUNT(*) FROM requests WHERE closed = NULL\`. Two hundred requests are still open. What does it return?
-- 200 :: It reads that way in English. SQL has other ideas.
-+ 0 :: Right. Nothing equals NULL, not even NULL, so no row passes. You want \`IS NULL\`.
-- An error :: That would be kinder. It runs happily and gives you the wrong number.
+@intro
+Most company data is stored in databases, and SQL is the language for asking questions about it. Almost every data job requires it.
+
+This lesson explains how a query works, how to join tables and how to use window functions. Then you practise with forty questions on real service requests from the City of Calgary.
 @idea
-SQL is the one skill every data job asks for. You'll learn it by doing forty queries on real Calgary data, so read this once and start.
+### The order in which a query runs
+You write \`SELECT\` first, but the database works in a different order:
 
-### The order it really runs in
-You write SELECT first. The database reads it nearly last:
+1. \`FROM\` and \`JOIN\` collect the rows.
+2. \`WHERE\` removes rows.
+3. \`GROUP BY\` puts the rows into groups.
+4. \`HAVING\` removes groups.
+5. \`SELECT\` calculates the columns, including window functions.
+6. \`ORDER BY\` sorts the result, and \`LIMIT\` cuts it off.
 
-1. \`FROM\` and \`JOIN\`: gather the rows
-2. \`WHERE\`: drop rows
-3. \`GROUP BY\`: make piles
-4. \`HAVING\`: drop piles
-5. \`SELECT\` and window functions: work out the columns
-6. \`ORDER BY\`, then \`LIMIT\`
+This order explains many errors. For example, you cannot use a count in \`WHERE\`, because the groups do not exist yet at that point. You use \`HAVING\` instead.
 
-Half of all SQL confusion clears up once you know this. It's why WHERE can't see a count, and HAVING can.
+### Missing values
+An empty cell in a database has the value \`NULL\`, which means "unknown". A comparison with \`NULL\` is never true, not even \`NULL = NULL\`. To find empty cells, write \`IS NULL\`:
+
+\`\`\`
+SELECT COUNT(*) FROM requests WHERE closed IS NULL
+\`\`\`
 
 ### Joins
-An inner join keeps matches only. A left join keeps every row on the left and fills the gaps with NULL. Two habits save you: say in words which table's rows you're counting, and check the row count before and after. If a key repeats on both sides, the join multiplies.
+A join combines two tables with the help of a shared column, the key.
+
+- An **inner join** keeps only the rows that match in both tables.
+- A **left join** keeps every row of the first table. Where there is no match, the columns of the second table are \`NULL\`.
+
+If a key appears more than once in both tables, the join multiplies the rows. Always check the number of rows before and after a join.
 
 ### Window functions
-\`GROUP BY\` squashes a pile into one row. A {{window function::A calculation across a set of related rows that keeps every row in the result.}} keeps the rows and writes the answer beside each one:
+\`GROUP BY\` turns each group into a single row. A {{window function::A calculation over a set of related rows that keeps every row in the result.}} also calculates something for a group, but it keeps all rows and writes the result next to each one:
 
 \`\`\`
 SELECT day, n,
-       n - LAG(n) OVER (ORDER BY day)                       AS change,
-       SUM(n) OVER (ORDER BY day)                           AS running_total,
+       n - LAG(n) OVER (ORDER BY day)                        AS change,
+       SUM(n) OVER (ORDER BY day)                            AS running_total,
        ROW_NUMBER() OVER (PARTITION BY dept ORDER BY n DESC) AS place
 FROM daily
 \`\`\`
 
-"The top one in each group", "compared with last week" and "share of the total" are all window questions.
+You need window functions for questions such as "the largest one in each group", "the change since last week" and "the share of the total".
 
-### Name your steps
-A {{CTE::Common table expression. A named step written as WITH name AS (SELECT …), used by the query below it.}} gives a step a name. Three short named steps beat one clever query nested four deep, for you next month as much as for anyone else.
+### Common table expressions
+A {{CTE::Common table expression. A named step, written as WITH name AS (SELECT …), that the query below can use.}} gives a name to one step of a query. Several short steps with clear names are easier to read and correct than one long, nested query.
 
-### Making it fast
-An {{index::A sorted copy of a column with pointers back to the rows, so the database can jump to a value instead of reading the whole table.}} is like the one at the back of a book. Put them on columns you filter and join on. Ask the database what it plans to do with \`EXPLAIN\`: "scan" means it reads everything, "search" means it used an index. Wrapping a column in a function, as in \`WHERE YEAR(day) = 2026\`, usually stops an index from helping. \`WHERE day >= '2026-01-01'\` doesn't.
+### Making queries faster
+An {{index::A sorted copy of a column that points to the rows, so the database can find a value without reading the whole table.}} works like the index at the back of a book. Create indexes for columns that you often filter or join on.
+
+With \`EXPLAIN\` you can see how the database plans to run a query. "Scan" means that it reads the whole table, and "search" means that it uses an index. If you apply a function to a column, as in \`WHERE YEAR(day) = 2026\`, the database usually cannot use the index. Write \`WHERE day >= '2026-01-01'\` instead.
 
 ### Designing tables
-Store each fact once. If a community's population sits on every request row, then one day two rows will disagree. Split it into two tables linked by a key. That's normalization. Warehouses for analysis bend this rule on purpose, which you'll meet in 5.2.
+Store each fact in one place only. If the population of a community is written on every request, two rows may contradict each other one day. It is better to have two tables, one for requests and one for communities, linked by a key. This is called normalization. Data warehouses are designed differently, as you will see in lesson 5.2.
+@try
+You run \`SELECT COUNT(*) FROM requests WHERE closed = NULL\`. In the table, 200 requests are still open, so their \`closed\` column is empty. What is the result?
+- 200 :: The query looks as if it should count them, but a comparison with NULL is never true.
++ 0 :: Nothing is equal to NULL, so no row passes the filter. The correct condition is \`closed IS NULL\`.
+- An error message :: The query runs without an error, which makes this mistake easy to miss.
 @play joins
-Two small tables: requests to the city, and the names of communities. Request 3 has no community filled in.
-? You join the two with a plain \`JOIN\`. What happens to request 3?
-- It stays, with an empty name :: That's what a left join does.
-+ It disappears, without a warning :: A plain join keeps only rows that match on both sides, and says nothing about the rest.
-- You get an error :: No error, no message. That's what makes it dangerous.
-= Find the join that keeps every request and adds nothing :: p1=1
-= Find the join that shows Mission, which has no requests :: p1=2
-> Count the rows before and after every join. If the number changed and you can't say why, stop there. When you count requests, you almost always want the left join.
+You see two small tables: requests to the city, and the names of the communities. Request 3 has no community. The buttons show the result of the four kinds of join.
+? You join the two tables with an inner join, which is what \`JOIN\` does if you write nothing else. What happens to request 3?
+- It stays in the result with an empty community name :: That is what a left join does.
++ It is missing from the result, and there is no message :: An inner join keeps only rows that match in both tables.
+- You get an error :: There is no error message, so you may not notice that a row is missing.
+= Select the join that keeps every request but adds no other rows. :: p1=1
+= Select the join that also shows Mission, a community without requests. :: p1=2
+> Count the rows before and after each join. If the number has changed and you don't know why, find out before you continue. When you want to count requests, a left join is usually the right choice.
 @watch
 - vHYeChEf2lA | CS50 SQL - Lecture 0 - Querying | CS50 | 79
 - _2t18Hy9Z0Y | CS50 SQL - Lecture 1 - Relating | CS50 | 101
@@ -68,19 +84,19 @@ Two small tables: requests to the city, and the names of communities. Request 3 
 + HAVING
 - ORDER BY
 - ON
-> The count doesn't exist until after grouping, and WHERE runs before it.
+> The number of requests is only known after grouping, and WHERE runs before that.
 ? You left join communities to requests and use \`COUNT(*)\`. A community with no requests shows 1. Why? !
 - A bug in the database
 - The join should be inner
 + The left join keeps one row for it, full of NULLs, and COUNT(*) counts rows. Count r.id
 - The community has one hidden request
 > A left join fills the missing side with NULLs, and \`COUNT(*)\` counts that row too. \`COUNT(r.id)\` skips NULLs, so it gives 0.
-? You need each customer's most recent order, with all its columns. What do you reach for?
+? You need the most recent order of each customer, with all its columns. What do you use?
 - \`GROUP BY customer\` and \`MAX(date)\`
 + \`ROW_NUMBER()\` partitioned by customer, newest first, then keep row 1
 - \`DISTINCT customer\`
 - \`LIMIT 1\`
-> MAX gives you the date but not the rest of that row.
+> MAX gives you the date of the latest order but not the other columns of that row.
 ? \`WHERE status <> 'Closed'\`. Which rows are missing from the result?
 - None
 - The closed ones, as you wanted
@@ -101,63 +117,69 @@ Two small tables: requests to the city, and the names of communities. Request 3 
 > A join repeats a row for every match. Add up the sales before joining, or join to a table with one row per sale.
 @back
 Explain to a new analyst when to use GROUP BY and when to use a window function.
-> Use GROUP BY when you want one row per group and don't need the originals, like total sales per store. Use a window when you want to keep every row and put the group's number next to it, like each sale with its share of the store's total, or its rank, or the change since last time.
+> Use GROUP BY when you want one row per group and don't need the original rows, for example the total sales per store. Use a window function when you want to keep every row and add a value from its group, for example each sale with its share of the store's total.
 `);
 
 mod(String.raw`
 2.2 | Getting, cleaning and exploring data
-@try
-Half the people with high incomes skip the income question. You fill the gaps with the average. What happens to the estimate?
-- It gets fixed :: The average you filled in was itself missing the high earners.
-+ It stays too low, and now looks complete :: Yes. The gap depends on the thing you're measuring, and filling it hides the problem.
-- It gets too high :: The missing people are the rich ones, so what's left is low.
+@intro
+Real data is never ready to use. It has to be downloaded, checked and cleaned first, and this often takes more time than the analysis itself.
+
+In this lesson you learn how to load data from an API, how to check it automatically, what to do about missing values and how to explore a new dataset.
 @idea
-### Getting it
-Most public data comes from an {{API::A web address a program can ask for data, with the question written into the address.}}. Four habits keep you out of trouble:
+### Loading data from an API
+Many organizations offer their data through an {{API::A web address from which a program can request data. The request is written into the address.}}. These habits prevent most problems:
 
-- Read the documentation for limits, then ask for only the columns and rows you need.
-- Page through results until a page comes back short. Many APIs stop at 1,000 rows and don't tell you.
-- Expect failures. Check the status code, wait and retry a few times, and give up loudly.
-- Save the raw response, untouched, with the date in its name. When the numbers look odd in March, you'll want to see what you were sent in January.
+- Read the documentation first, and request only the rows and columns you need.
+- Check whether the data comes in pages. Many APIs return at most 1,000 rows at a time without telling you. Keep requesting the next page until one is not full.
+- Expect errors. Check the status code, wait a moment and try again a few times.
+- Save the original response without changes, with the date in the file name. If a number looks wrong later, you can check what you received.
 
-### Refuse bad rows at the door
-Write down what a good table looks like and check it every time it loads. A useful minimum:
+### Checking the data
+Write down what a correct table looks like, and test this every time you load new data. Useful checks are:
 
 | Check | Example |
-| Columns are there, with the right types | \`requested\` is a date |
-| Keys are unique | One row per request id |
-| Values make sense | Nothing closes before it opens |
-| Not too many gaps | Under 10% without a community |
-| It's fresh | The newest row is from yesterday |
-| About the usual size | Within half and double of last week |
+| The columns exist and have the right type | \`requested\` is a date |
+| Keys are unique | There is one row per request id |
+| Values make sense | No request is closed before it was opened |
+| There are not too many gaps | Less than 10% have no community |
+| The data is recent | The newest row is from yesterday |
+| The size is normal | Between half and twice as many rows as last week |
 
-Put failing rows aside with a reason. Don't fix them silently, and don't let them stop everything unless the damage is serious.
+Put rows that fail a check into a separate table with the reason. Don't correct them silently.
 
-### Why is it missing?
-Ask before you fill. A sensor that dies at random is harmless. A sensor that dies when it's very cold hides exactly the days you care about. There are three cases: missing at random, missing for a reason you can see in other columns, and {{missing because of the value itself::The reason a value is missing is the value. High earners hiding their income is the classic case. No amount of filling fixes it.}}. Only the first is safe to drop. For the second, fill using those other columns. For the third, say so in the write-up and show how far off you could be.
+### Missing values
+Before you fill a gap, find out why the value is missing. There are three cases:
 
-Add a column that says "this was filled in". The fact that it was missing is often informative.
+1. **The value is missing by chance**, for example because a sensor failed at random. You can leave these rows out.
+2. **It is missing for a reason you can see in other columns.** For example, one type of sensor fails more often. You can estimate the missing values from those other columns.
+3. **It is {{missing because of the value itself::The reason a value is missing is the value. For example, people with a high income are less likely to state it.}}.** For example, a thermometer fails when it is very cold. No method can repair this. Say so in your report, and estimate how large the error could be.
 
-### Exploring
-Explore to find out what's worth asking. A good first hour:
+When you fill gaps, add a column that marks the filled values. The fact that a value was missing is often useful information.
 
-1. What is one row? Say it out loud.
-2. Count rows, gaps and distinct values for each column.
-3. Draw every numeric column. Look for spikes at 0, 999 or midnight.
-4. Plot counts over time. Gaps and jumps are usually about how data was collected.
-5. Compare two groups you already know differ. If they don't here, distrust the data.
-6. Write five questions. Pick the one whose answer would change what someone does.
+### Exploring a new dataset
+1. Find out what one row stands for.
+2. Count the rows, the gaps and the different values in each column.
+3. Draw a histogram of each numeric column. Look for peaks at values such as 0 or 999, which often stand for "unknown".
+4. Plot the number of rows over time. Gaps and jumps often come from the way the data was collected.
+5. Compare two groups that you know are different. If they look the same in the data, something may be wrong.
+6. Write down five questions, and choose the one whose answer would help someone make a decision.
 
-Anything you find this way is a hint, not a result. Test it on data you haven't looked at.
+Patterns that you find while exploring are only ideas. Test them on data you have not looked at yet.
+@try
+In a survey, half of the people with high incomes skip the question about income. You fill the gaps with the average of the other answers. What happens to your estimate of the average income?
+- It becomes correct :: The average you used is itself too low, because many high incomes are missing from it.
++ It stays too low, but the data now looks complete :: Filling the gaps does not bring back the missing high incomes. It only makes the problem harder to see.
+- It becomes too high :: The missing people have high incomes, so the estimate is too low.
 @play missing
-A survey asks 600 people what they earn. High earners skip the question more often.
-? You fill each gap with the average of the answers you have. Is the result closer to the truth than leaving the gaps out?
-- Closer :: The average you fill in comes from the same lopsided answers.
-- Further away :: Not further either.
-+ Exactly as wrong :: Adding the average to an average changes nothing.
-= Let nobody skip on purpose: 0% :: s1<=0
-= Let 80% of high earners skip :: s1>=0.8
-> Filling with the average looks careful and does nothing here. Filling with the middle of each person's own group works, because within a group it hardly matters who skipped. So ask why something is missing before you fill it.
+In this figure, 600 simulated people are asked about their income. People with a high income skip the question more often. The bars show the average income you get with three ways of handling the gaps, and a line marks the true value.
+? You fill each gap with the average of the available answers. Is the result closer to the true value than if you leave the gaps out?
+- Yes, it is closer :: The average you fill in comes from the same incomplete answers.
+- No, it is further away :: It is not further away either.
++ It is exactly the same :: If you add the average to a set of numbers, their average does not change.
+= Move the slider to 0%, so that nobody skips the question on purpose. Compare the three bars. :: s1<=0
+= Move the slider to 80% and compare them again. :: s1>=0.8
+> Filling with the overall average does not improve the estimate. Filling with the median of each person's own group works much better here, because within a group it hardly matters who skipped the question. This is why you should find out the reason for the gaps before you fill them.
 @watch
 - xi0vhXFPegw | Exploratory Data Analysis with Pandas Python | Rob Mulla | 40
 @read
@@ -166,8 +188,8 @@ A survey asks 600 people what they earn. High earners skip the question more oft
 - Quartz guide to bad data | https://github.com/Quartz/bad-data-guide
 - How Calgary's data API works | https://dev.socrata.com/docs/queries/
 @code pandas
-### Sort the good rows from the bad
-Write \`check\`: return the good rows, and the bad rows with a \`reason\` column. Use the first rule that fails, in the order they're listed.
+### Separate correct and incorrect rows
+Write \`check\`, which returns two tables: the correct rows, and the incorrect rows with an additional column \`reason\`. If a row breaks several rules, use the first one in the list.
 --- start
 import pandas as pd
 rows = pd.DataFrame({
@@ -219,12 +241,12 @@ def check(rows):
 
 good, bad = check(rows)
 print(bad)
-@lab 2-2-loader.ipynb | A loader that refuses bad rows | 120
-Pull real requests from Calgary's open data, page by page, with retries. Save the raw answer, check it against rules you write, set bad rows aside with a reason, and finish with a one-screen data report. Project 1 starts the same way.
+@lab 2-2-loader.ipynb | Load and check data from an API | 120
+In this notebook you download service requests from the City of Calgary, page by page. You save the original data, check it against rules that you write, and move incorrect rows to a separate table. At the end you create a one-page report about the quality of the data. Project 1 begins in the same way.
 @quiz
-? An API gives you exactly 1,000 rows. What's your first thought? !
-- What a nice round number
-+ I've hit a page limit and there's more
+? An API returns exactly 1,000 rows. What does this probably mean? !
+- The dataset has exactly 1,000 rows
++ This is the maximum per page, and there are more rows
 - The data was cleaned
 - The API is broken
 > Real data rarely stops at a round number. APIs send one page at a time, so keep asking until a page comes back short.
@@ -246,67 +268,68 @@ Pull real requests from Calgary's open data, page by page, with retries. Save th
 - Overwritten by the clean version
 - In git, whatever the size
 > If your cleaning has a mistake, you can run it again from the untouched file. The date tells you which version you used.
-? You noticed in the data that complaints rise on Tuesdays, then tested it on the same data and got $p = 0.02$. What's the trouble?
+? You notice in the data that there are more complaints on Tuesdays. Then you test this with the same data and get $p = 0.02$. What is the problem?
 - Tuesday is a category
 - The p-value is too large
-+ You picked the question because of the answer, so the test proves little. Check it on fresh data
++ The idea came from the same data, so the test proves very little. Use new data
 - Nothing
-> Look at enough patterns and one will stand out by chance. The same rows can't both suggest an idea and confirm it.
+> If you look at many patterns, some will stand out by chance. You cannot use the same data to find an idea and to confirm it.
 @back
-A colleague says "just drop the rows with missing values". When is that fine, and when isn't it?
-> It's fine when few are missing and they went missing for no particular reason, like a random glitch. It isn't when the gap has something to do with what we're measuring, because then the rows that are left are a biased sample. I'd compare the rows with gaps to the rows without before deciding.
+A colleague says "just delete the rows with missing values". When is this a good idea, and when is it not?
+> It is fine when only a few values are missing and there is no particular reason for it. It is not fine when the gaps have to do with what we are measuring, because the remaining rows are then no longer representative. I would compare the rows with gaps to the complete rows before I decide.
 `);
 
 mod(String.raw`
 2.3 | Charts, dashboards and the story
-@try
-You have a bar chart comparing 78% and 82%, and the axis starts at 70%. What does the reader see?
-- A small difference :: The numbers are close, but readers look at the bars first.
-+ One bar half as tall again as the other :: Yes, for a gap of 5%. Bars are read by length, so they have to start at zero.
-- Nothing until they read the axis :: Most never do.
+@intro
+An analysis is only useful if other people understand the result. In this lesson you learn how to choose a chart, how to design it so that the main point is clear, and how to summarize your findings on one page.
 @idea
-### Start from the question
-| The question | The chart |
-| How has it changed? | Line |
-| Which is biggest? | Sorted horizontal bars |
-| What share of the whole? | One stacked bar, or just the number |
-| Are these two related? | Scatter |
-| How spread out is it? | Histogram, or a dot for each value |
-| Where? | A map, only if place is the point |
-| One number that matters | The number, large |
+### Choosing a chart
+Start with the question you want to answer:
 
-### What eyes are good at
-People judge position on a shared line very well, then length, then angle, then area, and colour strength worst. So put the comparison you care about on a shared line. That rules out most pie charts, and nearly all bubbles.
+| Question | Chart |
+| How did it change over time? | Line chart |
+| Which one is largest? | Horizontal bars, sorted by value |
+| What share of the total is it? | One stacked bar, or only the number |
+| Are two things related? | Scatter plot |
+| How are the values spread? | Histogram |
+| Where is it? | Map, but only if the place matters |
+| What is the one important number? | The number itself, in large type |
 
-### Make it say something
-- Write the finding as the title. "Late buses doubled in January" beats "Late buses by month".
-- Use grey for context and one colour for the point.
-- Label lines directly, so nobody has to match colours to a legend.
-- Sort by value, unless the order means something.
-- Show uncertainty when it could change the conclusion.
-- About 1 in 12 men can't tell some reds from greens. Don't let colour carry the message alone.
+People compare positions along a common line very accurately, lengths a little less, and angles, areas and shades of colour much less. For this reason, bars are usually better than pie charts or bubbles.
+
+### Making the main point clear
+- Write the finding in the title. "Late buses doubled in January" is better than "Late buses by month".
+- Use one colour for the most important part and grey for the rest.
+- Write names next to the lines instead of in a legend.
+- Sort by value, unless the order has a meaning.
+- Show the uncertainty if it could change the conclusion.
+- Do not use colour as the only way to show a difference. About 1 in 12 men cannot tell certain reds and greens apart.
 
 ### Dashboards
-Ask three things before building one. Who opens it, how often, and what do they do next? If there's no answer to the third, write a memo instead.
+Before you build a dashboard, ask who will open it, how often, and what they will do with the information. If nobody will do anything differently, a short report is the better choice.
 
-Put the headline numbers at the top with something to compare them to: last week, the target, the same month last year. Then the one or two charts that explain them. Then the filters. Everything else is a link. A dashboard with 14 charts is a way of not deciding.
+Place the most important numbers at the top, each with a comparison such as last week or the target. Below them, show one or two charts that explain the numbers, and then the filters. Leave out charts that nobody needs for a decision.
 
-### The one-page memo
-Busy people read the first line and decide whether to read the second. So:
+### A one-page report
+Many readers read only the first lines, so begin with the result:
 
-1. **The answer**, in one sentence with a number in it.
-2. **Why you believe it**: three facts, one chart.
-3. **What you'd do**, by when, and what it costs.
-4. **What could make this wrong.** Say it before they ask.
-
-Write the first line last, once you know what you found.
+1. **The answer**, in one sentence with a number.
+2. **The reasons**: three facts and one chart.
+3. **Your recommendation**, with a date and the cost.
+4. **The limits**: what could make the result wrong.
+@try
+A bar chart compares 78% and 82%, and its axis starts at 70%. What impression does the reader get?
+- A small difference :: The numbers are close, but readers look at the length of the bars first.
++ One bar looks about one and a half times as tall as the other :: The real difference is only 5%. Because bars are compared by length, their axis has to start at zero.
+- None, until they read the axis :: Many readers never look at the axis.
 @play axis
-Last year 78%, this year 82%. Someone made a bar chart of it and let the axis start at 70%.
+This bar chart compares last year (78%) with this year (82%). With the slider you change the value at which the axis starts.
 # 1 | 6 | 0.1 | 1.5 | 0.2 | {} times | 1.5 times
-? How many times taller does this year's bar look?
-= Start the axis at 77% :: s1>=77
-= Start it at zero :: s1<=0
-> The real difference is 1.05 times. Starting at 77%, the bar looks five times taller. We read bars by their length, so they have to start at zero. Lines and dots don't.
+? The axis starts at 70%. How many times taller than last year's bar does this year's bar look?
+= Move the slider to 77% and compare the bars. :: s1>=77
+= Move the slider to 0% and compare them again. :: s1<=0
+> In reality, 82% is 1.05 times as much as 78%. When the axis starts at 77%, the bar looks five times taller. Bars need an axis that starts at zero, because we compare their lengths. Line charts and scatter plots do not need this.
 @watch
 - 8EMW7io4rSI | Storytelling with Data – Cole Nussbaumer Knaflic – Talks at Google | Talks at Google | 57
 @read
@@ -314,8 +337,8 @@ Last year 78%, this year 82%. Someone made a bar chart of it and let the axis st
 - Fundamentals of Data Visualization, Claus Wilke | https://clauswilke.com/dataviz/
 - What to consider when choosing colours, Datawrapper | https://www.datawrapper.de/blog/colorguide
 - From Data to Viz, a chart chooser | https://www.data-to-viz.com/
-@lab 2-3-three-charts.ipynb | One dataset, three charts, one winner | 120
-You start with a chart that's technically correct and says nothing. Redraw it three ways, pick a winner and defend it, then write the headline and the memo that goes with it.
+@lab 2-3-three-charts.ipynb | Three charts of the same data | 120
+You start with a chart that is correct but hard to understand. You draw the same data in three other ways, choose the best version and explain why. Then you write a title and a one-page report to go with it.
 @quiz
 ? Which chart shows how 14 departments compare on one number? !
 - A pie with 14 slices
@@ -329,7 +352,7 @@ You start with a chart that's technically correct and says nothing. Redraw it th
 + Response time fell from 9 days to 6 after the new process
 - Figure 3
 > A title that states the finding tells readers what to look for. The others only label the chart.
-? A line chart of temperature has an axis from 15 to 25 °C. Is that dishonest?
+? A line chart of temperatures has an axis from 15 to 25 °C. Is this misleading?
 - Yes, every axis must start at zero
 + No, lines are read by slope and position, and zero means nothing special here
 - Yes, unless it's labelled
@@ -338,9 +361,9 @@ You start with a chart that's technically correct and says nothing. Redraw it th
 ? Five lines, five colours, a legend on the right. What's the first improvement?
 - Thicker lines
 - A 3D effect
-+ Name each line at its end, and grey out the ones that aren't the point
++ Write the name at the end of each line, and show the less important ones in grey
 - A darker background
-> Names at the lines save the reader a trip to the legend and back. Grey for the rest makes the point stand out.
+> If the names are next to the lines, the reader does not have to look at a legend. Grey for the other lines makes the main point easier to see.
 ? A director asks for a dashboard. Your best first question?
 - Which colours do you like?
 - Which tool should I use?
@@ -354,6 +377,6 @@ You start with a chart that's technically correct and says nothing. Redraw it th
 - In the email, not the memo
 > Busy readers may stop after the first lines. Give the answer, then the recommendation, then the evidence for those who want it.
 @back
-Take any chart you made last term. What was it supposed to make the reader do, and did it?
-> Mine showed sales by region as five coloured lines over three years. I wanted people to notice that the west had stalled, but nothing on the chart said so. I'd grey out four lines, colour the west, and title it "The west hasn't grown since 2024".
+Think of a chart you made recently. What should the reader have learned from it, and did the chart show this clearly?
+> My chart showed the sales of five regions as five coloured lines. I wanted people to notice that sales in the west had stopped growing, but nothing in the chart pointed to it. I would now draw four lines in grey and only the west in colour, with the title "Sales in the west have not grown since 2024".
 `);

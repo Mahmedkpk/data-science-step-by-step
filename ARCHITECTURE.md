@@ -1,6 +1,6 @@
 # Architecture
 
-**Status: version 1 is built, with three project streams and a new look. All slices below are done.**
+**Status: the course is online. All slices below are done.**
 
 ## Decision
 
@@ -70,6 +70,7 @@ One typeface, Figtree, and JetBrains Mono for code. The page is black on white, 
 8. Three project streams, with eleven more projects and their starters. *Done*
 9. Guess first, one step at a time, search. *Done*
 10. Online as its own site: https://mahmedkpk.github.io/data-science-step-by-step/. *Done*
+11. The frame of an online course, and all texts rewritten in plain sentences. *Done*
 
 ## Risks
 
@@ -85,13 +86,15 @@ One typeface, Figtree, and JetBrains Mono for code. The page is black on white, 
 Made after a test in December 2026. The figure was reached after 1 hour 40 of reading and video (median), a lesson was 12 phone screens long, and of 50 everyday topics 29 were taught but couldn't be found from the list of lessons.
 
 - **Guess, then see.** Every figure asks first and stays shut until there's an answer (or "Skip the guess"). It's done when the learner has found out what it's for, not at the first touch. Based on Crouch and others, 2004: people who predict a demonstration understand it better, people who only watch it learn hardly anything.
-- **The figure comes before the text.** The order is question, play, idea, watch, build, check, explain.
+- **Teach first, then ask.** Until December 2026 a lesson began with a question and the figure. Ahmed tried it and didn't know what was happening. Now a lesson begins with an overview, the explanation comes next, and the figure tests it.
 - **One step on the screen, one main button.** Steps that check themselves (question, play, check yourself) offer to go on once they're done. The others are done when the learner says so. Every step has its own address, so Back goes one step back. "Show all steps on one page" is kept as a choice.
-- **Minutes, not hours.** Home offers the next small step. Once a day it asks one question from last time. No streaks, no reminders.
-- **Five places and a search.** Home, Lessons, Projects, Review, Progress. Videos and reading, words, interview practice and the template are one step further in.
-- **One word for one thing.** It's a lesson everywhere, never a module.
+- **It works like an online course.** A course page with Start or Continue, a welcome page, modules that open, an outline next to every lesson, and a bar at the bottom with back on the left and forward on the right, always in the same place. Every step says what to do.
+- **No time estimates.** They were guesses, and nobody could tell what they meant. Only videos show their length.
+- **Five places and a search.** Home, Course content, Projects, Review, Progress. Videos and reading, glossary, interview practice and the template are one step further in.
+- **One word for one thing.** Module (in the code: stage), lesson, step, project theme (stream), specialization (direction), subject (branch).
+- **Plain text.** Complete sentences and ordinary words. The first version was full of short slogans, which made it sound like a machine and hard to follow.
 
-## Decisions on the streams
+## Decisions on the project themes (streams)
 
 - **Three, not more.** A choice between three is made once and forgotten. The site hides the other two.
 - **Same hours, branches and goals in every version of a project.** So the map, the totals and the lessons stay the same for everyone.
