@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Data science, step by step</title>
+<meta name="claude:search" content="An interactive data science course with a route map of ten stages: lessons where you guess first and then find out in working figures, in-page Python and SQL practice, quizzes that come back for review, real-data projects and a capstone. Also called a study guide or learning path.">
+<meta name="description" content="A free, self-paced data science course: ten stages, working figures, in-page Python, real Calgary data, six projects and a capstone.">
+<meta name="theme-color" content="white">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231D1D1F'/%3E%3Cpath d='M7 23.5 25 8.5' stroke='%23fff' stroke-width='2.4'/%3E%3Ccircle cx='7' cy='23.5' r='3.4' fill='%235CC4BE'/%3E%3Ccircle cx='13' cy='18.5' r='3.4' fill='%23A9A6F5'/%3E%3Ccircle cx='19' cy='13.5' r='3.4' fill='%23E58BA6'/%3E%3Ccircle cx='25' cy='8.5' r='3.4' fill='%23E2B067'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,400..700;1,400..700&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="css/site.css">
+<script>/* a theme chosen under Settings, set before anything is drawn */ var THEME0 = document.documentElement.getAttribute('data-theme') || ''; try { var t = localStorage.getItem('dss-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) { /* private window */ }</script>
+<noscript><style>.wait { display: none }</style></noscript>
+</head>
+<body>
+<a class="skip" href="#main" data-hop="main">Skip to content</a>
+<!-- Icons: Lucide, https://lucide.dev, ISC License. Copyright (c) 2026 Lucide Icons and Contributors. Some come from Feather, MIT License, Copyright (c) 2013-present Cole Bemis. Full texts: icons-license.txt -->
+<svg hidden>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-route" viewBox="0 0 24 24"><path d="M9 5h8.5a1 1 0 0 1 0 7h-11a1 1 0 0 0 0 7H15"/><circle cx="18" cy="19" r="3"/><circle cx="6" cy="5" r="3"/></symbol>
+  <symbol id="i-syllabus" viewBox="0 0 24 24"><path d="M8 5h13"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="M3 10a2 2 0 0 0 2 2h3"/><path d="M3 5v12a2 2 0 0 0 2 2h3"/></symbol>
+  <symbol id="i-review" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
+  <symbol id="i-progress" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol>
+  <symbol id="i-projects" viewBox="0 0 24 24"><path d="m15 12-9.373 9.373a1 1 0 0 1-3.001-3L12 9"/><path d="m18 15 4-4"/><path d="m21.5 11.5-1.914-1.914A2 2 0 0 1 19 8.172v-.344a2 2 0 0 0-.586-1.414l-1.657-1.657A6 6 0 0 0 12.516 3H9l1.243 1.243A6 6 0 0 1 12 8.485V10l2 2h1.172a2 2 0 0 1 1.414.586L18.5 14.5"/></symbol>
+  <symbol id="i-library" viewBox="0 0 24 24"><path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-start" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"/></symbol>
+  <symbol id="i-interview" viewBox="0 0 24 24"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/><path d="M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5"/><path d="M12 17h.01"/></symbol>
+  <symbol id="i-template" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></symbol>
+  <symbol id="i-load" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></symbol>
+  <symbol id="i-erase" viewBox="0 0 24 24"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+  <symbol id="i-hint" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></symbol>
+</svg>
+<header class="top"><div class="w">
+  <a class="brand" href="#route"><svg aria-hidden="true" width="32" height="32" viewBox="0 0 32 32"><path d="M4.5 25 27.5 7" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="4.5" cy="25" r="3.5" class="s1"/><circle cx="12.2" cy="19" r="3.5" class="s2"/><circle cx="19.8" cy="13" r="3.5" class="s3"/><circle cx="27.5" cy="7" r="3.5" class="s4"/></svg><span>Data science<span class="long">, step by step</span></span></a>
+  <nav class="nav" aria-label="Main"><ul>
+    <li><a href="#route" data-area="route">Home</a></li>
+    <li><a href="#syllabus" data-area="syllabus">Lessons</a></li>
+    <li><a href="#projects" data-area="projects">Projects</a></li>
+    <li><a href="#review" data-area="review">Review <span class="count" data-due hidden></span></a></li>
+    <li><a href="#progress" data-area="progress">Progress</a></li>
+  </ul></nav>
+  <a class="seek" href="#search" data-area="search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><span>Search</span></a>
+</div></header>
+<nav class="tabs" aria-label="Main"><ul>
+  <li><a href="#route" data-area="route"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg></span><span>Home</span></a></li>
+  <li><a href="#syllabus" data-area="syllabus"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-syllabus"/></svg></span><span>Lessons</span></a></li>
+  <li><a href="#projects" data-area="projects"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-projects"/></svg></span><span>Projects</span></a></li>
+  <li><a href="#review" data-area="review"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-review"/></svg><span class="count" data-due hidden></span></span><span>Review</span></a></li>
+  <li><a href="#more" data-area="more"><span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-more"/></svg></span><span>More</span></a></li>
+</ul></nav>
+<div id="toasts" role="status"></div>
+<main id="main" tabindex="-1">
+  <div class="wait"><p>Loading the course …</p></div>
+  <noscript><div class="w head"><h1>This course needs JavaScript</h1><p class="lead">The lessons, figures and exercises are drawn by scripts. Switch JavaScript on in your browser’s settings, then reload this page.</p></div></noscript>
+</main>
+<footer class="foot"><div class="w">
+  <nav aria-label="More pages"><ul><li><a href="#start">About this course</a></li><li><a href="#library">Videos and reading</a></li><li><a href="#words">Words</a></li><li><a href="#interview">Interview practice</a></li><li><a href="#portfolio">Case-study template</a></li><li><a href="#my-settings">Settings</a></li></ul></nav>
+  <p>Data: contains information licensed under the Open Government Licences of the <a href="https://data.calgary.ca/stories/s/Open-Calgary-Terms-of-Use/u45n-7awa" target="_blank" rel="noopener">City of Calgary</a> and <a href="https://open.alberta.ca/licence" target="_blank" rel="noopener">Alberta</a>. The videos, books and notes belong to the people who made them.</p>
+</div></footer>
+<div id="live" class="vh" role="status"></div>
+<script>/* if a file doesn't arrive, say so instead of loading forever */ addEventListener('load', function () { if (window.courseCheck) return; document.getElementById('main').innerHTML = '<div class="w head"><h1>The course didn’t load</h1><p class="lead">A file is missing or the connection dropped. Your progress is safe in this browser.</p><p><button type="button" class="btn main">Reload the page</button></p></div>'; document.querySelector('#main .btn').addEventListener('click', function () { location.reload(); }); });</script>
+<script src="js/outline.js"></script>
+<script src="js/parse.js"></script>
+<script src="content/stage-0.js"></script>
+<script src="content/stage-1.js"></script>
+<script src="content/stage-2.js"></script>
+<script src="content/stage-3.js"></script>
+<script src="content/stage-4.js"></script>
+<script src="content/stage-5.js"></script>
+<script src="content/stage-6.js"></script>
+<script src="content/stage-7.js"></script>
+<script src="content/stage-9.js"></script>
+<script src="content/directions.js"></script>
+<script src="content/projects.js"></script>
+<script src="content/streams.js"></script>
+<script src="content/interview.js"></script>
+<script src="content/sql.js"></script>
+<script src="js/figures.js"></script>
+<script src="js/run.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/guess.js"></script>
+<script src="js/app.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+</body>
+</html>
